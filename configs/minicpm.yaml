@@ -1,0 +1,43 @@
+# MiniCPM-o 4.5, Appendix Table hparams
+backbone: MiniCPM-o 4.5
+trainable: [llm, gate]
+data:
+  corpus: Behavior-SD
+  window_sec: 60
+train:
+  steps: 300
+  gpus: 8
+  sessions_per_gpu: 1
+  seed: 0
+  optimizer: AdamW
+  weight_decay: 0.01
+  schedule: cosine
+  warmup_frac: 0.05
+  lr_gate: 3.0e-4
+  lr_backbone: 1.0e-5
+  min_lr_ratio_gate: 0.0
+  min_lr_ratio_backbone: 0.1
+  clip_norm: 1.0
+  precision: bfloat16
+gate:
+  init_log_alpha: 5.0
+budget_mask:
+  budget: 64
+  recent_steps: 1
+  decisions: per_input
+objective:
+  lambda: 0.05
+  beta: 0.6667
+  gamma: -0.1
+  zeta: 1.1
+jet:
+  init: stage-1 gate and backbone
+  trainable: [gate]
+  eta: 1.0
+  class_balanced: true
+  lr_gate: 1.0e-5
+  steps: 300
+  sessions_per_gpu: 2
+  rollout_budget: 32
+inference:
+  weights: [0.2, 1.0, 1.0]

@@ -1,0 +1,4 @@
+raon-speech https://github.com/krafton-ai/Raon-Speech afec41185e27653aa905d4ad28a7b8497681275e
+full-duplex-bench https://github.com/DanielLin94144/Full-Duplex-Bench.git 3e799c45a045256f47d5f1c9cda90157e2d2ec9e
+MiniCPM-o-4_5 https://huggingface.co/openbmb/MiniCPM-o-4_5 1f761131fa83f5ed3cd6f2f22b225c4501d154fa
+Raon-SpeechChat-9B https://huggingface.co/KRAFTON/Raon-SpeechChat-9B a8bac78f596839edde5fb977fa435abf52a07a2b

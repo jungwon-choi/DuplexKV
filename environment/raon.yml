@@ -1,0 +1,108 @@
+# Raon-SpeechChat environment: training, serving and evaluation of the Raon backbone.
+# Its transformers pin does not overlap with the one of MiniCPM-o 4.5 (and of NeMo), so the ASR
+# pass of the evaluation runs in the MiniCPM-o environment (environment/minicpm.yml).
+# conda env create -f environment/raon.yml
+# Install the pinned Raon-Speech checkout after fetching it: pip install --no-deps -e external/raon-speech
+# (scripts/*.sh put external/raon-speech/src on PYTHONPATH instead when it is not installed).
+# The pip section pins every package that pip installs into the environment.
+name: duplexkv-raon
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.12
+  - pip
+  - pip:
+      - --extra-index-url https://download.pytorch.org/whl/cu126
+      - accelerate==1.14.0
+      - aiohappyeyeballs==2.7.1
+      - aiohttp==3.14.5
+      - aiosignal==1.4.0
+      - annotated-types==0.8.0
+      - antlr4-python3-runtime==4.9.3
+      - anyio==4.16.0
+      - attrs==26.1.0
+      - certifi==2026.11.20
+      - cffi==2.1.1
+      - charset-normalizer==3.5.3
+      - cloudpickle==3.1.3
+      - cuda-bindings==12.9.11
+      - cuda-pathfinder==1.9.1
+      - cuda-toolkit==12.6.3
+      - datasets==5.0.0
+      - dill==0.4.1
+      - distro==1.9.0
+      - einops==0.8.2
+      - filelock==4.3.2
+      - frozenlist==1.8.0
+      - fsspec==2026.4.0
+      - h11==0.16.0
+      - hf-xet==1.8.0
+      - httpcore==1.0.9
+      - httpx==0.28.1
+      - huggingface_hub==0.36.2
+      - hydra-core==1.3.5
+      - HyperPyYAML==1.2.3
+      - idna==3.20
+      - Jinja2==3.1.6
+      - jiter==0.19.0
+      - joblib==1.6.0
+      - kernels==0.9.0
+      - MarkupSafe==3.0.4
+      - mpmath==1.3.0
+      - multidict==7.2.1
+      - multiprocess==0.70.19
+      - narwhals==2.29.0
+      - networkx==3.7
+      - numpy==2.5.1
+      - nvidia-cublas-cu12==12.6.4.1
+      - nvidia-cuda-cupti-cu12==12.6.80
+      - nvidia-cuda-nvrtc-cu12==12.6.85
+      - nvidia-cuda-runtime-cu12==12.6.77
+      - nvidia-cudnn-cu12==9.10.2.21
+      - nvidia-cufft-cu12==11.3.0.4
+      - nvidia-cufile-cu12==1.11.1.6
+      - nvidia-curand-cu12==10.3.7.77
+      - nvidia-cusolver-cu12==11.7.1.2
+      - nvidia-cusparse-cu12==12.5.4.2
+      - nvidia-cusparselt-cu12==0.7.1
+      - nvidia-nccl-cu12==2.29.3
+      - nvidia-nvjitlink-cu12==12.6.85
+      - nvidia-nvshmem-cu12==3.4.5
+      - nvidia-nvtx-cu12==12.6.77
+      - omegaconf==2.3.1
+      - openai==2.53.0
+      - pandas==3.1.1
+      - propcache==0.5.4
+      - psutil==7.2.2
+      - pyarrow==26.0.1
+      - pycparser==3.12
+      - pydantic==2.13.4
+      - pydantic_core==2.46.4
+      - python-dateutil==4.0.0
+      - PyYAML==6.0.3
+      - regex==2026.11.25
+      - requests==2.34.2
+      - ruamel.yaml.clib==0.2.15
+      - ruamel.yaml==0.18.17
+      - safetensors==0.8.0
+      - scikit-learn==1.9.0
+      - scipy==1.18.0
+      - sentencepiece==0.2.3
+      - sniffio==1.3.1
+      - soundfile==0.14.0
+      - speechbrain==1.1.0
+      - sympy==1.14.0
+      - threadpoolctl==3.8.0
+      - tokenizers==0.22.2
+      - torch==2.13.0+cu126
+      - torchaudio==2.11.0+cu126
+      - tqdm==4.68.4
+      - transformers==4.57.3
+      - triton==3.7.1
+      - typing-inspection==0.4.5
+      - typing_extensions==4.16.0
+      - tzdata==2026.6
+      - urllib3==2.8.0
+      - xxhash==4.1.0
+      - yarl==1.25.1

@@ -1,0 +1,21 @@
+# MiniCPM-o 4.5 Full KV fine-tune (Appendix L): the recipe of minicpm.yaml with no gate and the full cache in training
+backbone: MiniCPM-o 4.5
+trainable: [llm]
+data:
+  corpus: Behavior-SD
+  window_sec: 60
+train:
+  steps: 300
+  gpus: 8
+  sessions_per_gpu: 1
+  seed: 0
+  optimizer: AdamW
+  weight_decay: 0.01
+  schedule: cosine
+  warmup_frac: 0.05
+  lr_backbone: 1.0e-5
+  min_lr_ratio_backbone: 0.1
+  clip_norm: 1.0
+  precision: bfloat16
+gate: off
+budget_mask: off

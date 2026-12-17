@@ -1,0 +1,30 @@
+# Raon-SpeechChat Full KV fine-tune (Appendix L): the recipe of raon.yaml with no gate and the full cache in training
+backbone: Raon-SpeechChat
+trainable: [text_model, lm_head]
+data:
+  corpus: Behavior-SD
+  window_sec: 60
+train:
+  steps: 300
+  gpus: 16
+  sessions_per_gpu: 1
+  seed: 0
+  optimizer: AdamW
+  weight_decay: 0.01
+  schedule: cosine
+  warmup_frac: 0.05
+  lr_backbone: 3.0e-6
+  min_lr_ratio_backbone: 0.1
+  clip_norm: 1.0
+  precision: bfloat16
+  loss_weights:
+    text: 1.0
+    audio_output_pad_text: 0.1
+    sil: 0.1
+    bc: 1.0
+    epad: 1.0
+    audio_end_text: 1.0
+    semantic: 1.0
+    acoustic: 0.1
+gate: off
+budget_mask: off

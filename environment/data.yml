@@ -1,0 +1,29 @@
+# Records and sessions of the data directories (duplexkv.data.prepare) and the downloads of scripts/prepare_data.sh.
+# The forced alignment has its own environment (environment/align.yml).
+# conda env create -f environment/data.yml
+# The pip section pins every package that pip installs into the environment.
+name: duplexkv-data
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.12
+  - pip
+  - pip:
+      - certifi==2026.11.20
+      - cffi==2.1.1
+      - charset-normalizer==3.5.3
+      - filelock==4.3.2
+      - fsspec==2026.9.0
+      - hf-xet==1.8.0
+      - huggingface_hub==0.36.2
+      - idna==3.20
+      - numpy==2.4.3
+      - pycparser==3.12
+      - PyYAML==6.0.4
+      - requests==2.34.2
+      - soundfile==0.13.1
+      - soxr==1.0.0
+      - tqdm==4.70.1
+      - typing_extensions==4.16.0
+      - urllib3==2.8.0

@@ -1,0 +1,168 @@
+# Patch for the pinned Raon-Speech checkout (external/PINS), apply with `git apply` from its root.
+# src/raon/models/wrapper.py: an audio pull waits up to AUDIO_PULL_ATTEMPTS decoder intervals for its frame
+#   (a frame that takes longer than one interval is retried, a pull with no pending frame raises).
+# src/raon/utils/duplex_data.py (all hunks): SpeakerItem.ids keeps the token ids a record gives for a word
+#   (key word_ids) and word_frames carries them as a third element, so labels written against a recorded
+#   token stream stay aligned. Entries with an empty word are dropped from the frames.
+diff --git a/src/raon/models/wrapper.py b/src/raon/models/wrapper.py
+index 07b073a..5827041 100644
+--- a/src/raon/models/wrapper.py
++++ b/src/raon/models/wrapper.py
+@@ -46,6 +46,12 @@ from ..modules.concurrent_audio_decoder import ConcurrentAudioDecoder
+ from ..modules.voxtral_encoder import VoxtralRealtimeEncoderConfig
+ from ..modules.voxtral_wrapper import VoxtralStreamingState, VoxtralWrapper
+ from ..utils.delay import undelay_audio_codes
++
++# How many times a pull waits out `drain_to`'s own per frame interval before it
++# treats the decoder as stuck. The interval is one second, so this is the
++# seconds a single audio frame is allowed to take on a card that is shared with
++# other work.
++AUDIO_PULL_ATTEMPTS = 30
+ from ..utils.misc import cast_to_module_dtype
+ from ..utils.special_tokens import (
+     AUDIO_END,
+@@ -386,10 +392,29 @@ class RaonInferenceModel(ABC):
+         assert self.concurrent_audio_decoder is not None and self.concurrent_audio_decoder.is_running, (
+             "Concurrent audio decoder must be running."
+         )
+-        results = self.concurrent_audio_decoder.drain_to(max_pending=1, stream_id=stream_id)
+-        assert len(results) == 1, f"Expected exactly one audio result but got `{len(results)}`."
+-        _, decoded_audio = results[0]
+-        return decoded_audio
++        # The decoder runs in its own process and `drain_to` waits a fixed
++        # interval per frame. A frame that takes longer than one interval is
++        # still on its way, and `drain_to` reports that by returning nothing
++        # rather than by dropping it, so a single empty return says the wait was
++        # short and not that the frame is missing. The stream's pending count is
++        # what distinguishes the two: above the drain's own bound the worker
++        # still owes a frame and the wait is repeated, at or below it nothing
++        # was ever pushed for this pull and repeating would hang.
++        for _ in range(AUDIO_PULL_ATTEMPTS):
++            results = self.concurrent_audio_decoder.drain_to(max_pending=1, stream_id=stream_id)
++            if results:
++                _, decoded_audio = results[0]
++                return decoded_audio
++            if self.concurrent_audio_decoder.get_stream_pending_count(stream_id) <= 1:
++                raise RuntimeError(
++                    f"stream {stream_id} was pulled with "
++                    f"{self.concurrent_audio_decoder.get_stream_pending_count(stream_id)} "
++                    "frames pending: every pull is paired with a push, so this pull "
++                    "has no frame to take")
++        raise RuntimeError(
++            f"audio decoder did not return a frame for stream {stream_id} in "
++            f"{AUDIO_PULL_ATTEMPTS} waits while it still counted "
++            f"{self.concurrent_audio_decoder.get_stream_pending_count(stream_id)} pending")
+ 
+     def _drain_audio_decoding_queue(self, stream_id: int) -> list[tuple[int, torch.Tensor]]:
+         assert self.concurrent_audio_decoder is not None and self.concurrent_audio_decoder.is_running, (
+diff --git a/src/raon/utils/duplex_data.py b/src/raon/utils/duplex_data.py
+index 4740c95..9519820 100644
+--- a/src/raon/utils/duplex_data.py
++++ b/src/raon/utils/duplex_data.py
+@@ -40,6 +40,11 @@ class SpeakerItem:
+     word: str
+     start: float  # seconds
+     end: float  # seconds
++    # The tokens a recorded run put in its own stream for this word, where the
++    # record carries them. Re-encoding the string gives a sequence of its own,
++    # and a label written against the recorded one then names a position holding
++    # something else. None on a corpus that records words only.
++    ids: list[int] | None = None
+ 
+ 
+ @dataclass
+@@ -155,7 +160,8 @@ def timeline_turns_to_metadata(record: dict) -> DuplexMetadata:
+         # Build script from per-channel word lists (times already in seconds)
+         for ch in range(min(num_channels, len(raw_scripts))):
+             for w in raw_scripts[ch]:
+-                script[ch].append(SpeakerItem(word=w["word"], start=w["start"], end=w["end"]))
++                script[ch].append(SpeakerItem(word=w["word"], start=w["start"],
++                                              end=w["end"], ids=w.get("word_ids")))
+     else:
+         raise KeyError(
+             f"timeline_turns_to_metadata: record must have 'turns' or 'scripts' key. Got keys: {sorted(record.keys())}"
+@@ -266,7 +272,7 @@ def sample_speaker_reference_audio(
+ 
+ 
+ def _compute_text_segments(
+-    word_frames: list[tuple[str, int]],
++    word_frames: list[tuple],
+     num_audio_frames: int,
+     processor: Any,
+     use_duplex_end_pad: bool,
+@@ -279,8 +285,11 @@ def _compute_text_segments(
+         is_consecutive: Whether each word immediately follows the previous.
+         segments: Number of frames allocated to each word segment.
+     """
+-    text_ids: list[list[int]] = [processor.tokenizer.encode(f" {word.strip()}") for word, _ in word_frames]
+-    audio_frame_start_indices = [start_frame for _, start_frame in word_frames]
++    text_ids: list[list[int]] = [
++        list(wf[2]) if len(wf) > 2 and wf[2]
++        else processor.tokenizer.encode(f" {wf[0].strip()}")
++        for wf in word_frames]
++    audio_frame_start_indices = [wf[1] for wf in word_frames]
+ 
+     is_consecutive: list[bool] = [audio_frame_start_indices[0] == 0] if word_frames else []
+     segments: list[int] = []
+@@ -311,7 +320,7 @@ def _compute_text_segments(
+ 
+ 
+ def _build_no_audio_in_sil_sequence(
+-    word_frames: list[tuple[str, int]],
++    word_frames: list[tuple],
+     num_audio_frames: int,
+     processor: Any,
+     utt_frames: list[tuple[int, int]],
+@@ -605,7 +614,7 @@ def build_duplex_sequence_input_ids_and_labels(
+     utterance_bounds: list[UtteranceBound] | None = None,
+     loss_ignore_index: int = -100,
+     *,
+-    word_frames: list[tuple[str, int]] | None = None,
++    word_frames: list[tuple] | None = None,
+     num_audio_frames: int | None = None,
+     utt_frames: list[tuple[int, int]] | None = None,
+ ) -> tuple[torch.Tensor, torch.Tensor, int]:
+@@ -665,7 +674,8 @@ def build_duplex_sequence_input_ids_and_labels(
+     )
+     if no_audio_in_sil:
+         if word_frames is None:
+-            word_frames = [(item.word, math.floor(item.start * processor.frame_rate)) for item in text_data]
++            word_frames = [(item.word, math.floor(item.start * processor.frame_rate), item.ids)
++                           for item in text_data]
+         if utt_frames is None:
+             utt_frames = [
+                 (math.floor(ub.start * processor.frame_rate), math.ceil(ub.end * processor.frame_rate))
+@@ -703,7 +713,8 @@ def build_duplex_sequence_input_ids_and_labels(
+ 
+     # Use shared helper for segment computation
+     if word_frames is None:
+-        word_frames = [(item.word, math.floor(item.start * processor.frame_rate)) for item in text_data]
++        word_frames = [(item.word, math.floor(item.start * processor.frame_rate), item.ids)
++                       for item in text_data]
+     text_ids, audio_frame_start_indices, is_consecutive, audio_segment_lengths = _compute_text_segments(
+         word_frames=word_frames,
+         num_audio_frames=num_audio_frames,
+@@ -934,11 +945,12 @@ def build_duplex_input_sequences(
+     # Convert timestamps to frame domain once. All subsequent arithmetic is integer-based,
+     # eliminating floating-point rounding errors (especially with text_lookahead shifts).
+     frame_rate = processor.frame_rate
+-    all_word_frames: list[list[tuple[str, int]]] = [
++    all_word_frames: list[list[tuple]] = [
+         [
+-            (item.word, math.floor(item.start * frame_rate))
++            (item.word, math.floor(item.start * frame_rate), item.ids)
+             for item in speaker_items
+             if item.start < item.end  # exclude zero-duration words clipped by fix_duplex_input_sequences
++            and item.word.strip()     # an entry with no word is silence, not a word
+         ]
+         for speaker_items in text_data
+     ]
+@@ -951,7 +963,7 @@ def build_duplex_input_sequences(
+     # Clamp word/utterance frame indices to valid range [0, base_num_audio_frames].
+     max_frames = math.ceil(audio.shape[1] * frame_rate / processor.sampling_rate)
+     for ch_words in all_word_frames:
+-        ch_words[:] = [(w, min(s, max_frames - 1)) for w, s in ch_words]
++        ch_words[:] = [(w, min(s, max_frames - 1), *rest) for w, s, *rest in ch_words]
+     if all_utt_frames is not None:
+         for ch_utts in all_utt_frames:
+             ch_utts[:] = [(min(s, max_frames), min(e, max_frames)) for s, e in ch_utts]
