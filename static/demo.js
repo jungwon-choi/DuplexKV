@@ -87,15 +87,6 @@ audio.addEventListener("timeupdate", () => {
 });
 
 function renderEpisode(card, key, ep, P) {
-  const head = document.createElement("div");
-  head.className = "ep-head";
-  const q = document.createElement("div"); q.innerHTML = "<span class='tag user'>User</span>";
-  q.append(document.createTextNode("\u201C" + ep.user + "\u201D"));
-  const i = document.createElement("div"); i.innerHTML = "<span class='tag intr'>Interrupts</span>";
-  i.append(document.createTextNode("\u201C" + ep.interrupt + "\u201D"));
-  head.append(q, i);
-  card.append(head);
-
   const grid = document.createElement("div");
   grid.className = "lanes";
   card.append(grid);
@@ -108,12 +99,30 @@ function renderEpisode(card, key, ep, P) {
     const sc = document.createElement("div"); sc.className = "lscore";
     row.append(btn, name, cv, sc);
     grid.append(row);
-    return { row, btn, cv, sc };
+    const txt = document.createElement("div"); txt.className = "ltext " + (cls || "");
+    grid.append(txt);
+    return { row, btn, cv, sc, txt };
+  };
+  const T = (window.TRANSCRIPTS || {})[key] || {};
+  // Fill a transcript line with one span per word; returns a function that marks words up to time t.
+  const fillText = (el, words, onSeek) => {
+    if (!words || !words.length) { el.textContent = "(silent)"; el.classList.add("empty"); return () => {}; }
+    const spans = words.map(([t, w]) => {
+      const sp = document.createElement("span"); sp.textContent = w + " "; sp.dataset.t = t;
+      if (!onSeek && t > 0) sp.className = "intr-text";
+      if (onSeek) sp.onclick = () => onSeek(t);
+      el.append(sp); return sp;
+    });
+    return (t) => spans.forEach(sp => {
+      const on = t != null && +sp.dataset.t <= t;
+      sp.classList.toggle("said", on);
+    });
   };
 
   const u = mkRow("User", "user-lane");
   u.btn.style.visibility = "hidden";
-  const drawUser = p => drawWave(u.cv, P.user, COLOR.user, P.dur, P.interrupt, p);
+  const markUser = fillText(u.txt, T.user, null);
+  const drawUser = p => { drawWave(u.cv, P.user, COLOR.user, P.dur, P.interrupt, p); markUser(p == null ? null : p * P.dur); };
   drawUser(null);
 
   METHODS.forEach(m => {
@@ -121,7 +130,8 @@ function renderEpisode(card, key, ep, P) {
     const s = SCORES[key][m.key];
     r.sc.textContent = s == null ? "No turn" : "Judge " + s;
     const color = m.ours ? COLOR.ours : COLOR.model;
-    const draw = p => drawWave(r.cv, P.model[m.key], color, P.dur, P.interrupt, p);
+    let markText = () => {};
+    const draw = p => { drawWave(r.cv, P.model[m.key], color, P.dur, P.interrupt, p); markText(p == null ? null : p * P.dur); };
     draw(null);
     const src = "static/audio/" + key.split("_")[0] + "_" + m.key + "_" + ep.id + ".mp3";
     const time = document.createElement("span"); time.className = "ltime";
@@ -149,6 +159,7 @@ function renderEpisode(card, key, ep, P) {
         audio.pause(); r.btn.textContent = "\u25B6";
       } else start(null);
     };
+    markText = fillText(r.txt, T[m.key], (t) => start(t));
     r.cv.onclick = (e) => {
       const rect = r.cv.getBoundingClientRect();
       start(P.dur * (e.clientX - rect.left) / rect.width);

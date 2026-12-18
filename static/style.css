@@ -54,3 +54,15 @@ footer { color:var(--muted); font-size:13px; padding:24px; border-top:1px solid 
 .play { width:28px; height:28px; border-radius:50%; border:1px solid var(--line); background:#fff; cursor:pointer; font-size:11px; line-height:1; padding:0; }
 .play.on, .play:hover { background:var(--ink); color:#fff; border-color:var(--ink); }
 @media (max-width:700px) { .lane { grid-template-columns:28px 84px 1fr 64px; gap:6px; } .lname { font-size:12px; } }
+.ltext { margin:-2px 0 6px 170px; padding-right:102px; font-size:12.5px; line-height:1.5; color:#8a8f98; }
+.ltext span { cursor:pointer; border-radius:3px; }
+.ltext span.said { color:var(--ink); }
+.ltext.ours span.said { color:var(--accent); }
+.ltext.user-lane { cursor:default; }
+.ltext.user-lane span { cursor:default; }
+.ltext.user-lane span.said { color:#2f6fdb; }
+.ltext.empty { font-style:italic; }
+@media (max-width:700px) { .ltext { margin-left:0; padding-right:0; } }
+.ltext.user-lane { color:#5b6270; font-size:13.5px; }
+.ltext .intr-text { font-weight:600; }
+.ltext .intr-text::before { content:"Interrupts: "; font-weight:600; color:#9aa0a6; }
