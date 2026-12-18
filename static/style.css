@@ -54,7 +54,7 @@ footer { color:var(--muted); font-size:13px; padding:24px; border-top:1px solid 
 .play { width:28px; height:28px; border-radius:50%; border:1px solid var(--line); background:#fff; cursor:pointer; font-size:11px; line-height:1; padding:0; }
 .play.on, .play:hover { background:var(--ink); color:#fff; border-color:var(--ink); }
 @media (max-width:700px) { .lane { grid-template-columns:28px 84px 1fr 64px; gap:6px; } .lname { font-size:12px; } }
-.ltext { margin:-2px 0 6px 170px; padding-right:102px; font-size:12.5px; line-height:1.5; color:#8a8f98; }
+.ltext { min-height:0; overflow:hidden; margin:0 0 0 170px; padding-right:102px; font-size:12.5px; line-height:1.5; color:#8a8f98; }
 .ltext span { cursor:pointer; border-radius:3px; }
 .ltext span.said { color:var(--ink); }
 .ltext.ours span.said { color:var(--accent); }
@@ -66,3 +66,14 @@ footer { color:var(--muted); font-size:13px; padding:24px; border-top:1px solid 
 .ltext.user-lane { color:#5b6270; font-size:13.5px; }
 .ltext .intr-text { font-weight:600; }
 .ltext .intr-text::before { content:"Interrupts: "; font-weight:600; color:#9aa0a6; }
+
+.ltext-wrap { display:grid; grid-template-rows:0fr; opacity:0; transition:grid-template-rows .4s ease, opacity .3s ease, margin .4s ease; margin:0; }
+.ltext-wrap.open, .all-text .ltext-wrap { grid-template-rows:1fr; opacity:1; margin:-2px 0 8px; }
+.ltext-wrap .ltext { padding-top:2px; }
+.lname { cursor:pointer; user-select:none; }
+.lane:not(.user-lane) .lname::after { content:"\25B8"; display:inline-block; margin-left:6px; font-size:13px; color:#8a8f98; transition:transform .25s ease; }
+.lane:not(.user-lane) .lname.open::after, .all-text .lane:not(.user-lane) .lname::after { transform:rotate(90deg); }
+.lane.user-lane .lname { cursor:default; }
+.tabs .show-all { margin-left:auto; font-size:13px; color:var(--muted); display:flex; align-items:center; gap:6px; cursor:pointer; }
+.tabs { display:flex; align-items:center; flex-wrap:wrap; }
+@media (prefers-reduced-motion: reduce) { .ltext-wrap { transition:none; } }

@@ -64,8 +64,10 @@ function drawWave(canvas, peaks, color, dur, region, progress) {
 
 function fmt(t) { return (t < 10 ? "0:0" : "0:") + Math.floor(t); }
 
-function stopActive() {
+// Collapse the transcript of the row that was playing, unless the reader opened it by hand.
+function stopActive(collapse) {
   if (!active) return;
+  if (collapse && !active.wrap.classList.contains("pinned")) active.wrap.classList.remove("open");
   active.btn.textContent = "\u25B6";
   active.btn.classList.remove("on");
   active.redraw(null);
@@ -81,7 +83,7 @@ function tick() {
   }
 }
 
-audio.addEventListener("ended", stopActive);
+audio.addEventListener("ended", () => stopActive(false));
 audio.addEventListener("timeupdate", () => {
   if (active) { active.redraw(audio.currentTime / active.dur); active.time.textContent = fmt(audio.currentTime); }
 });
@@ -99,9 +101,16 @@ function renderEpisode(card, key, ep, P) {
     const sc = document.createElement("div"); sc.className = "lscore";
     row.append(btn, name, cv, sc);
     grid.append(row);
+    const wrap = document.createElement("div"); wrap.className = "ltext-wrap " + (cls || "");
     const txt = document.createElement("div"); txt.className = "ltext " + (cls || "");
-    grid.append(txt);
-    return { row, btn, cv, sc, txt };
+    wrap.append(txt);
+    grid.append(wrap);
+    name.onclick = () => {
+      const open = !wrap.classList.contains("open");
+      wrap.classList.toggle("open", open); wrap.classList.toggle("pinned", open);
+      name.classList.toggle("open", open);
+    };
+    return { row, btn, cv, sc, txt, wrap, name };
   };
   const T = (window.TRANSCRIPTS || {})[key] || {};
   // Fill a transcript line with one span per word; returns a function that marks words up to time t.
@@ -120,6 +129,7 @@ function renderEpisode(card, key, ep, P) {
   };
 
   const u = mkRow("User", "user-lane");
+  u.wrap.classList.add("open", "pinned"); u.name.onclick = null;
   u.btn.style.visibility = "hidden";
   const markUser = fillText(u.txt, T.user, null);
   const drawUser = p => { drawWave(u.cv, P.user, COLOR.user, P.dur, P.interrupt, p); markUser(p == null ? null : p * P.dur); };
@@ -136,13 +146,13 @@ function renderEpisode(card, key, ep, P) {
     const src = "static/audio/" + key.split("_")[0] + "_" + m.key + "_" + ep.id + ".mp3";
     const time = document.createElement("span"); time.className = "ltime";
     r.sc.prepend(time);
-    const state = { btn: r.btn, dur: P.dur, time,
+    const state = { btn: r.btn, dur: P.dur, time, wrap: r.wrap,
       redraw: p => { draw(p); drawUser(p); } };
     const start = (at) => {
       const same = active && active.btn === r.btn;
       if (!same) {
         const keep = at == null && active ? audio.currentTime : (at || 0);
-        stopActive();
+        stopActive(true);
         audio.src = src;
         if (keep > 0) audio.addEventListener("loadedmetadata", () => { audio.currentTime = keep; }, { once: true });
         active = state;
@@ -151,6 +161,7 @@ function renderEpisode(card, key, ep, P) {
       }
       r.btn.textContent = "\u275A\u275A";
       r.btn.classList.add("on");
+      r.wrap.classList.add("open");
       audio.play();
       requestAnimationFrame(tick);
     };
@@ -173,10 +184,15 @@ function renderEpisode(card, key, ep, P) {
   if (!peaks) { root.textContent = "Audio samples could not be loaded."; return; }
   const tabs = document.createElement("div"); tabs.className = "tabs";
   const body = document.createElement("div");
+  const all = document.createElement("label"); all.className = "show-all";
+  const cb = document.createElement("input"); cb.type = "checkbox";
+  cb.onchange = () => root.classList.toggle("all-text", cb.checked);
+  all.append(cb, document.createTextNode(" Show all transcripts"));
+  tabs.append(all);
   root.append(tabs, body);
   function show(g) {
-    stopActive(); audio.pause();
-    [...tabs.children].forEach(b => b.classList.toggle("on", b.textContent === g));
+    stopActive(true); audio.pause();
+    [...tabs.querySelectorAll("button")].forEach(b => b.classList.toggle("on", b.textContent === g));
     body.replaceChildren();
     DEMO[g].eps.forEach(ep => {
       const key = DEMO[g].prefix + "_" + ep.id;
@@ -188,11 +204,11 @@ function renderEpisode(card, key, ep, P) {
   Object.keys(DEMO).forEach(g => {
     const b = document.createElement("button");
     b.textContent = g; b.onclick = () => show(g);
-    tabs.append(b);
+    tabs.insertBefore(b, all);
   });
   show(Object.keys(DEMO)[0]);
   window.addEventListener("resize", () => {
-    const g = [...tabs.children].find(b => b.classList.contains("on"));
+    const g = [...tabs.querySelectorAll("button")].find(b => b.classList.contains("on"));
     if (g && !active) show(g.textContent);
   });
 })();
