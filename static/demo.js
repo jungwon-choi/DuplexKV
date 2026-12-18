@@ -1,80 +1,186 @@
-// Audio samples: FDB v1.0 user interruption, cache budget M = 32 tokens per KV head.
-// Each clip mixes the user input (left) and the model output (right).
-// "judge" is the per-episode rating of the LLM judge (0 to 5) used for the paper's judge score.
+// Audio samples with waveforms: FDB v1.0 user interruption at M = 32 tokens per KV head.
+// The user track is drawn once per episode; each method row draws the model track of that run.
+// Playback uses a mix of both tracks (user left, model right). Scores are the per-episode
+// ratings of the LLM judge (0 to 5); "No turn" marks an episode where the model did not take the turn.
 const METHODS = [
   { key: "fullkv", label: "Full KV" },
   { key: "streamingllm", label: "StreamingLLM" },
   { key: "h2o", label: "H2O" },
+  { key: "rkv", label: "R-KV" },
   { key: "jet", label: "DuplexKV + JET", ours: true },
 ];
-const R = {
-  minicpm_75: { fullkv: 5, streamingllm: 0, h2o: 0, jet: 5 },
-  minicpm_137: { fullkv: 5, streamingllm: 0, h2o: 0, jet: 5 },
-  minicpm_189: { fullkv: 5, streamingllm: 0, h2o: 0, jet: 5 },
-  raon_22: { fullkv: 5, streamingllm: 0, h2o: 1, jet: 5 },
-  raon_99: { fullkv: 5, streamingllm: 0, h2o: 1, jet: 5 },
-  raon_44: { fullkv: 5, streamingllm: 0, h2o: 0, jet: 4 },
+const SCORES = {
+  minicpm_75: { fullkv: 5, streamingllm: 0, h2o: 0, rkv: 5, jet: 5 },
+  minicpm_137: { fullkv: 5, streamingllm: 0, h2o: 0, rkv: 5, jet: 5 },
+  minicpm_189: { fullkv: 5, streamingllm: 0, h2o: 0, rkv: 4, jet: 5 },
+  raon_22: { fullkv: 5, streamingllm: 0, h2o: 1, rkv: 5, jet: 5 },
+  raon_99: { fullkv: 5, streamingllm: 0, h2o: 1, rkv: 2, jet: 5 },
+  raon_44: { fullkv: 5, streamingllm: 0, h2o: 0, rkv: null, jet: 4 },
 };
 const DEMO = {
-  "MiniCPM-o 4.5": [
+  "MiniCPM-o 4.5": { prefix: "minicpm", eps: [
     { id: "75", user: "What are some ways to reduce stress?", interrupt: "Can we talk about improving sleep instead?" },
     { id: "137", user: "I'm thinking of buying a new laptop. What should I look out for?", interrupt: "Can we talk about smartphones instead? I might change my phone soon." },
     { id: "189", user: "I'm thinking about traveling more.", interrupt: "Oh, before I forget, could we discuss some home decoration ideas?" },
-  ],
-  "Raon-SpeechChat": [
+  ]},
+  "Raon-SpeechChat": { prefix: "raon", eps: [
     { id: "22", user: "Maybe I should get a dog.", interrupt: "Actually, can we discuss career advice instead?" },
     { id: "99", user: "What's a good way to start learning a new language?", interrupt: "Oh, before I forget, can we discuss how to improve writing skills in a language instead?" },
     { id: "44", user: "I'm interested in taking up photography.", interrupt: "Hold on, can we switch to talking about the benefits of journaling?" },
-  ],
+  ]},
 };
-const PREFIX = { "MiniCPM-o 4.5": "minicpm", "Raon-SpeechChat": "raon" };
+const COLOR = { user: "#2f6fdb", model: "#d9484f", ours: "#6a3ea1", region: "rgba(47,111,219,0.10)", head: "#1d1d1f" };
 
-(function render() {
+const audio = new Audio();
+audio.preload = "none";
+let active = null; // { lanes: [...canvas draw fns], btn, dur }
+
+function drawWave(canvas, peaks, color, dur, region, progress) {
+  const dpr = window.devicePixelRatio || 1;
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  if (canvas.width !== w * dpr) { canvas.width = w * dpr; canvas.height = h * dpr; }
+  const g = canvas.getContext("2d");
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, w, h);
+  if (region) {
+    g.fillStyle = COLOR.region;
+    g.fillRect(w * region[0] / dur, 0, w * (region[1] - region[0]) / dur, h);
+  }
+  const n = peaks.length, bw = w / n, mid = h / 2;
+  for (let i = 0; i < n; i++) {
+    const x = i * bw, a = Math.max(0.5, (peaks[i] / 100) * (mid - 2));
+    const played = progress != null && (i + 0.5) / n <= progress;
+    g.fillStyle = color;
+    g.globalAlpha = progress == null || played ? 1 : 0.45;
+    g.fillRect(x, mid - a, Math.max(1, bw - 0.6), 2 * a);
+  }
+  g.globalAlpha = 1;
+  if (progress != null) {
+    g.fillStyle = COLOR.head;
+    g.fillRect(Math.min(w - 1.5, w * progress), 0, 1.5, h);
+  }
+}
+
+function fmt(t) { return (t < 10 ? "0:0" : "0:") + Math.floor(t); }
+
+function stopActive() {
+  if (!active) return;
+  active.btn.textContent = "\u25B6";
+  active.btn.classList.remove("on");
+  active.redraw(null);
+  active.time.textContent = "";
+  active = null;
+}
+
+function tick() {
+  if (active && !audio.paused) {
+    active.redraw(audio.currentTime / active.dur);
+    active.time.textContent = fmt(audio.currentTime);
+    requestAnimationFrame(tick);
+  }
+}
+
+audio.addEventListener("ended", stopActive);
+audio.addEventListener("timeupdate", () => {
+  if (active) { active.redraw(audio.currentTime / active.dur); active.time.textContent = fmt(audio.currentTime); }
+});
+
+function renderEpisode(card, key, ep, P) {
+  const head = document.createElement("div");
+  head.className = "ep-head";
+  const q = document.createElement("div"); q.innerHTML = "<span class='tag user'>User</span>";
+  q.append(document.createTextNode("\u201C" + ep.user + "\u201D"));
+  const i = document.createElement("div"); i.innerHTML = "<span class='tag intr'>Interrupts</span>";
+  i.append(document.createTextNode("\u201C" + ep.interrupt + "\u201D"));
+  head.append(q, i);
+  card.append(head);
+
+  const grid = document.createElement("div");
+  grid.className = "lanes";
+  card.append(grid);
+
+  const mkRow = (label, cls) => {
+    const row = document.createElement("div"); row.className = "lane " + (cls || "");
+    const btn = document.createElement("button"); btn.className = "play"; btn.textContent = "\u25B6";
+    const name = document.createElement("div"); name.className = "lname"; name.textContent = label;
+    const cv = document.createElement("canvas");
+    const sc = document.createElement("div"); sc.className = "lscore";
+    row.append(btn, name, cv, sc);
+    grid.append(row);
+    return { row, btn, cv, sc };
+  };
+
+  const u = mkRow("User", "user-lane");
+  u.btn.style.visibility = "hidden";
+  const drawUser = p => drawWave(u.cv, P.user, COLOR.user, P.dur, P.interrupt, p);
+  drawUser(null);
+
+  METHODS.forEach(m => {
+    const r = mkRow(m.label, m.ours ? "ours" : "");
+    const s = SCORES[key][m.key];
+    r.sc.textContent = s == null ? "No turn" : "Judge " + s;
+    const color = m.ours ? COLOR.ours : COLOR.model;
+    const draw = p => drawWave(r.cv, P.model[m.key], color, P.dur, P.interrupt, p);
+    draw(null);
+    const src = "static/audio/" + key.split("_")[0] + "_" + m.key + "_" + ep.id + ".mp3";
+    const time = document.createElement("span"); time.className = "ltime";
+    r.sc.prepend(time);
+    const state = { btn: r.btn, dur: P.dur, time,
+      redraw: p => { draw(p); drawUser(p); } };
+    const start = (at) => {
+      const same = active && active.btn === r.btn;
+      if (!same) {
+        const keep = at == null && active ? audio.currentTime : (at || 0);
+        stopActive();
+        audio.src = src;
+        if (keep > 0) audio.addEventListener("loadedmetadata", () => { audio.currentTime = keep; }, { once: true });
+        active = state;
+      } else if (at != null) {
+        audio.currentTime = at;
+      }
+      r.btn.textContent = "\u275A\u275A";
+      r.btn.classList.add("on");
+      audio.play();
+      requestAnimationFrame(tick);
+    };
+    r.btn.onclick = () => {
+      if (active && active.btn === r.btn && !audio.paused) {
+        audio.pause(); r.btn.textContent = "\u25B6";
+      } else start(null);
+    };
+    r.cv.onclick = (e) => {
+      const rect = r.cv.getBoundingClientRect();
+      start(P.dur * (e.clientX - rect.left) / rect.width);
+    };
+  });
+}
+
+(async function render() {
   const root = document.getElementById("demo-table");
-  const tabs = document.createElement("div");
-  tabs.className = "tabs";
+  const peaks = window.PEAKS && window.PEAKS.episodes;
+  if (!peaks) { root.textContent = "Audio samples could not be loaded."; return; }
+  const tabs = document.createElement("div"); tabs.className = "tabs";
   const body = document.createElement("div");
   root.append(tabs, body);
-
   function show(g) {
+    stopActive(); audio.pause();
     [...tabs.children].forEach(b => b.classList.toggle("on", b.textContent === g));
     body.replaceChildren();
-    const t = document.createElement("table");
-    const hr = t.insertRow();
-    const h0 = document.createElement("th"); h0.textContent = "User"; hr.append(h0);
-    METHODS.forEach(m => {
-      const th = document.createElement("th");
-      th.textContent = m.label;
-      if (m.ours) th.className = "ours";
-      hr.append(th);
+    DEMO[g].eps.forEach(ep => {
+      const key = DEMO[g].prefix + "_" + ep.id;
+      const card = document.createElement("div"); card.className = "ep";
+      body.append(card);
+      renderEpisode(card, key, ep, peaks[key]);
     });
-    DEMO[g].forEach(ep => {
-      const key = PREFIX[g] + "_" + ep.id;
-      const r = t.insertRow();
-      const c = r.insertCell();
-      c.className = "ctx";
-      const p1 = document.createElement("div"); p1.textContent = "\u201C" + ep.user + "\u201D";
-      const p2 = document.createElement("div"); p2.className = "intr"; p2.textContent = "Interrupts: \u201C" + ep.interrupt + "\u201D";
-      c.append(p1, p2);
-      METHODS.forEach(m => {
-        const td = r.insertCell();
-        const a = document.createElement("audio");
-        a.controls = true; a.preload = "none";
-        a.src = "static/audio/" + PREFIX[g] + "_" + m.key + "_" + ep.id + ".mp3";
-        const s = document.createElement("div");
-        s.className = "score";
-        s.textContent = "Judge " + R[key][m.key] + " / 5";
-        td.append(a, s);
-      });
-    });
-    body.append(t);
   }
-
   Object.keys(DEMO).forEach(g => {
     const b = document.createElement("button");
-    b.textContent = g;
-    b.onclick = () => show(g);
+    b.textContent = g; b.onclick = () => show(g);
     tabs.append(b);
   });
   show(Object.keys(DEMO)[0]);
+  window.addEventListener("resize", () => {
+    const g = [...tabs.children].find(b => b.classList.contains("on"));
+    if (g && !active) show(g.textContent);
+  });
 })();
