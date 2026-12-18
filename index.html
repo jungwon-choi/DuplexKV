@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DuplexKV: Understanding and Learning KV Cache Eviction in Full-Duplex Speech Models</title>
+  <meta name="description" content="DuplexKV learns which key-value states a full-duplex spoken dialogue model should keep under a fixed cache budget. ICLR 2027.">
+  <meta property="og:title" content="DuplexKV (ICLR 2027)">
+  <meta property="og:description" content="Understanding and Learning KV Cache Eviction in Full-Duplex Speech Models">
+  <meta property="og:image" content="static/images/fig_overview.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="static/style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="venue">ICLR 2027</p>
+    <h1><span class="name">DuplexKV</span>: Understanding and Learning KV Cache Eviction in Full-Duplex Speech Models</h1>
+    <p class="authors">
+      <span>Jungwon Choi<sup>1</sup><sup>*</sup></span>
+      <span>Saehoon Kim<sup>2</sup></span>
+      <span>Byungseok Roh<sup>2</sup></span>
+      <span>Juho Lee<sup>1</sup></span>
+    </p>
+    <p class="affil"><sup>1</sup>KAIST AI &nbsp;&nbsp; <sup>2</sup>Kakao</p>
+    <p class="note"><sup>*</sup>Work done during an internship at Kakao.</p>
+    <nav class="buttons">
+      <a class="btn" id="btn-paper" href="#" aria-disabled="true">Paper (arXiv)</a>
+      <a class="btn" href="https://github.com/jungwon-choi/DuplexKV">Code</a>
+      <a class="btn" href="#demo">Audio samples</a>
+      <a class="btn" href="#bibtex">BibTeX</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="teaser">
+    <img src="static/images/fig_overview.png" alt="Overview of DuplexKV and JET">
+    <p class="caption"><b>Overview of DuplexKV and JET.</b> At inference, each KV head keeps the <i>M</i> tokens with the highest rank-aggregated score of the gate, attention and recency. In JET the LLM judge labels only the tokens that some KV heads retain and others evict, marked with a question mark.</p>
+  </section>
+
+  <section>
+    <h2>Abstract</h2>
+    <p>Full-duplex spoken dialogue models listen and speak at once, and every audio frame of both speakers appends key-value states to the cache, so its memory grows with elapsed session time, even during silence, rather than only with the amount of speech exchanged. We first analyze what this cache holds on two full-duplex models, MiniCPM-o 4.5 and Raon-SpeechChat. The cost of losing a token depends not only on its recency and accumulated attention but also on its content and on whether the token belongs to the user or to the agent. Eviction under a budget can also leave the model taking the turn while the reply loses its content, a failure that the next-token loss tracks poorly because the loss scores a given reply token by token rather than the reply that the model generates under eviction. We propose DuplexKV, a lightweight <i>L</i><sub>0</sub>-Gate trained jointly with the backbone under a fixed cache budget with an <i>L</i><sub>0</sub>-regularized objective and combined with attention and recency at inference, together with Judged Eviction Tuning (JET), which tunes the gate on an LLM judge's verdicts about the replies the model generates. On the user interruption task of Full-Duplex-Bench, DuplexKV with JET attains the highest judge score among prior eviction policies on both backbones even at small budgets, responding to almost every interruption, and its advantage grows as conversations become longer.</p>
+  </section>
+
+  <section>
+    <h2>Results</h2>
+
+    <h3>Comparison with eviction policies at small budgets</h3>
+    <figure>
+      <img src="static/images/table_main.png" alt="Table 1: comparison with eviction policies">
+      <figcaption>Comparison with eviction policies on FDB v1.0 user interruption at <i>M</i> &isin; {32, 64}, with the judge score averaged over the episodes in which the model takes the turn. TOR is the fraction of episodes in which the model takes the turn.</figcaption>
+    </figure>
+
+    <h3>Across budgets</h3>
+    <figure>
+      <img src="static/images/fig_main_fdb.png" alt="Judge score across budgets on both backbones">
+      <figcaption>Comparison with eviction policies across budgets on FDB v1.0 user interruption.</figcaption>
+    </figure>
+
+    <h3>Longer conversations</h3>
+    <figure>
+      <img src="static/images/fig_long.png" alt="Judge score over long sessions">
+      <figcaption>Comparison with eviction policies over otoSpeech sessions with MiniCPM-o 4.5.</figcaption>
+    </figure>
+  </section>
+
+  <section id="demo">
+    <h2>Audio samples</h2>
+    <p>Episodes from the user interruption task of FDB v1.0 at a cache budget of <i>M</i> = 32 tokens per KV head. The user asks a question and then interrupts the model's answer with a new request. Each row is one episode, and each column is the eviction policy the model ran with. The user is on the left channel and the model on the right. Below each clip is the rating of the LLM judge for that episode. We show episodes that the Full KV cache answers well and on which StreamingLLM and H2O fail. The averages over all 200 episodes are in the table above.</p>
+    <div id="demo-table" class="demo"></div>
+  </section>
+
+  <section id="bibtex">
+    <h2>BibTeX</h2>
+    <pre><code>@inproceedings{choi2027duplexkv,
+  title     = {{DuplexKV}: Understanding and Learning {KV} Cache Eviction in Full-Duplex Speech Models},
+  author    = {Choi, Jungwon and Kim, Saehoon and Roh, Byungseok and Lee, Juho},
+  booktitle = {International Conference on Learning Representations},
+  year      = {2027}
+}</code></pre>
+  </section>
+
+</main>
+
+<footer class="wrap">
+  <p>This work was supported by Institute of Information &amp; communications Technology Planning &amp; Evaluation (IITP) grant funded by the Korea government (MSIT) (No. RS-2019-II190075, Artificial Intelligence Graduate School Program (KAIST)).</p>
+</footer>
+
+<script src="static/demo.js"></script>
+</body>
+</html>
