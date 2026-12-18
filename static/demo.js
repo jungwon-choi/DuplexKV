@@ -7,15 +7,16 @@ const METHODS = [
   { key: "streamingllm", label: "StreamingLLM" },
   { key: "h2o", label: "H2O" },
   { key: "rkv", label: "R-KV" },
+  { key: "duplexkv", label: "DuplexKV", ours: true },
   { key: "jet", label: "DuplexKV + JET", ours: true },
 ];
 const SCORES = {
-  minicpm_75: { fullkv: 5, streamingllm: 0, h2o: 0, rkv: 5, jet: 5 },
-  minicpm_137: { fullkv: 5, streamingllm: 0, h2o: 0, rkv: 5, jet: 5 },
-  minicpm_189: { fullkv: 5, streamingllm: 0, h2o: 0, rkv: 4, jet: 5 },
-  raon_22: { fullkv: 5, streamingllm: 0, h2o: 1, rkv: 5, jet: 5 },
-  raon_99: { fullkv: 5, streamingllm: 0, h2o: 1, rkv: 2, jet: 5 },
-  raon_44: { fullkv: 5, streamingllm: 0, h2o: 0, rkv: null, jet: 4 },
+  minicpm_75: { fullkv: 5, streamingllm: 0, h2o: 0, rkv: 5, duplexkv: 4, jet: 5 },
+  minicpm_137: { fullkv: 5, streamingllm: 0, h2o: 0, rkv: 5, duplexkv: 4, jet: 5 },
+  minicpm_189: { fullkv: 5, streamingllm: 0, h2o: 0, rkv: 4, duplexkv: 4, jet: 5 },
+  raon_22: { fullkv: 5, streamingllm: 0, h2o: 1, rkv: 5, duplexkv: 5, jet: 5 },
+  raon_99: { fullkv: 5, streamingllm: 0, h2o: 1, rkv: 2, duplexkv: 4, jet: 5 },
+  raon_44: { fullkv: 5, streamingllm: 0, h2o: 0, rkv: null, duplexkv: 4, jet: 4 },
 };
 const DEMO = {
   "MiniCPM-o 4.5": { prefix: "minicpm", eps: [
