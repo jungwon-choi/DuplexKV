@@ -50,7 +50,7 @@
       </div>
       <div class="sim-bars">
         <div class="bar-row"><span class="bname">Full KV cache</span><div class="bar"><div class="fill full" id="bar-full"></div></div><span class="bval" id="val-full">0 MiB</span></div>
-        <div class="bar-row"><span class="bname ours">DuplexKV, <i>M</i> = 32</span><div class="bar"><div class="fill ours" id="bar-ours"></div></div><span class="bval ours" id="val-ours">4.5 MiB</span></div>
+        <div class="bar-row"><span class="bname ours">DuplexKV (fixed budget)</span><div class="bar"><div class="fill ours" id="bar-ours"></div></div><span class="bval ours" id="val-ours">4.5 MiB</span></div>
       </div>
       <p class="sim-note">MiniCPM-o 4.5, one session. The Full KV cache grows by 2.2&nbsp;MiB every second and reaches 2.59&nbsp;GiB at 20 minutes (4.55&nbsp;GiB on Raon-SpeechChat). With a budget of <i>M</i> = 32 tokens per KV head, the cache of DuplexKV stays at 4.5&nbsp;MiB, 0.17% of the Full KV cache at 20 minutes.</p>
     </div>
