@@ -143,3 +143,10 @@ details.more figure { margin-top:12px; }
   .buttons { display:grid; grid-template-columns:repeat(3,auto); justify-content:center; gap:8px; }
   .btn { padding:7px 12px; font-size:13.5px; text-align:center; }
 }
+.hero { position:relative; overflow:hidden; }
+.hero .wrap { position:relative; z-index:1; }
+.hero-bridge { position:absolute; left:50%; bottom:-2px; transform:translateX(-50%); width:min(1400px,140%); max-width:none; opacity:.09; pointer-events:none; }
+.venue img { width:38px; }
+.hero { padding-bottom:96px; }
+.hero-bridge { width:min(980px,150%); opacity:.13; }
+@media (max-width:560px) { .hero { padding-bottom:64px; } .hero-bridge { width:170%; } }
