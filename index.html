@@ -10,7 +10,7 @@
   <meta property="og:image" content="static/images/fig_overview.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="static/style.css">
+  <link rel="stylesheet" href="static/style.css?v=2">
 </head>
 <body>
 
@@ -29,6 +29,7 @@
     <nav class="buttons">
       <a class="btn" id="btn-paper" href="https://arxiv.org/abs/2612.29415">Paper (arXiv)</a>
       <a class="btn" href="https://github.com/jungwon-choi/DuplexKV">Code</a>
+      <a class="btn" href="https://openreview.net/forum?id=w0IpAgNFDP">OpenReview</a>
       <a class="btn" href="#demo">Audio samples</a>
       <a class="btn" href="#bibtex">BibTeX</a>
     </nav>
@@ -37,41 +38,126 @@
 
 <main class="wrap">
 
-  <section class="teaser">
-    <img src="static/images/fig_overview.png" alt="Overview of DuplexKV and JET">
-    <p class="caption"><b>Overview of DuplexKV and JET.</b> At inference, each KV head keeps the <i>M</i> tokens with the highest rank-aggregated score of the gate, attention and recency. In JET the LLM judge labels only the tokens that some KV heads retain and others evict, marked with a question mark.</p>
+  <section class="tldr">
+    <p><b>TL;DR</b> A full-duplex speech model writes both speakers into its KV cache every frame, even in silence, so the cache never stops growing. DuplexKV learns which tokens to keep under a fixed budget, and JET tunes that choice on how good the generated reply actually is.</p>
   </section>
 
-  <section>
-    <h2>Abstract</h2>
-    <p>Full-duplex spoken dialogue models listen and speak at once, and every audio frame of both speakers appends key-value states to the cache, so its memory grows with elapsed session time, even during silence, rather than only with the amount of speech exchanged. We first analyze what this cache holds on two full-duplex models, MiniCPM-o 4.5 and Raon-SpeechChat. The cost of losing a token depends not only on its recency and accumulated attention but also on its content and on whether the token belongs to the user or to the agent. Eviction under a budget can also leave the model taking the turn while the reply loses its content, a failure that the next-token loss tracks poorly because the loss scores a given reply token by token rather than the reply that the model generates under eviction. We propose DuplexKV, a lightweight <i>L</i><sub>0</sub>-Gate trained jointly with the backbone under a fixed cache budget with an <i>L</i><sub>0</sub>-regularized objective and combined with attention and recency at inference, together with Judged Eviction Tuning (JET), which tunes the gate on an LLM judge's verdicts about the replies the model generates. On the user interruption task of Full-Duplex-Bench, DuplexKV with JET attains the highest judge score among prior eviction policies on both backbones even at small budgets, responding to almost every interruption, and its advantage grows as conversations become longer.</p>
+  <section id="problem">
+    <h2><span class="kicker">01</span> The cache of a live conversation never stops growing</h2>
+    <div class="sim" id="sim">
+      <div class="sim-clock"><span id="sim-time">00:00</span><span class="sim-label">session time</span></div>
+      <div class="sim-streams">
+        <div class="stream"><span class="sname user">User</span><div class="strack" id="trk-user"></div></div>
+        <div class="stream"><span class="sname agent">Agent</span><div class="strack" id="trk-agent"></div></div>
+        <div class="slegend"><i class="sw speak"></i>speech <i class="sw quiet"></i>silence, still written to the cache</div>
+      </div>
+      <div class="sim-bars">
+        <div class="bar-row"><span class="bname">Full KV cache</span><div class="bar"><div class="fill full" id="bar-full"></div></div><span class="bval" id="val-full">0 MiB</span></div>
+        <div class="bar-row"><span class="bname ours">DuplexKV, <i>M</i> = 32</span><div class="bar"><div class="fill ours" id="bar-ours"></div></div><span class="bval ours" id="val-ours">4.5 MiB</span></div>
+      </div>
+      <p class="sim-note">MiniCPM-o 4.5, one session. The Full KV cache grows by 2.2&nbsp;MiB every second and reaches 2.59&nbsp;GiB at 20 minutes (4.55&nbsp;GiB on Raon-SpeechChat). With <i>M</i> = 32 tokens per KV head the cache stays at 4.5&nbsp;MiB, 0.17% of it.</p>
+    </div>
+    <div class="facts">
+      <div class="fact"><b>Every frame</b><span>Audio of both speakers enters at a fixed rate: about 16 tokens per second on MiniCPM-o 4.5 and 28 on Raon-SpeechChat.</span></div>
+      <div class="fact"><b>Even in silence</b><span>Memory grows with elapsed time, not with how much was said.</span></div>
+      <div class="fact"><b>Per session</b><span>A server needs this memory for every user it holds at once, so long or concurrent sessions need a bounded cache.</span></div>
+    </div>
   </section>
 
-  <section>
-    <h2>Results</h2>
+  <section id="question">
+    <div class="qbox">
+      <div class="qmark">?</div>
+      <div>
+        <p class="qtext">With room for only <i>M</i> tokens per KV head, which tokens should a full-duplex model keep?</p>
+        <div class="qopts">
+          <div class="qopt"><b>Keep the newest?</b> Realtime speech services already drop the oldest content first, and the earlier context goes with it.</div>
+          <div class="qopt"><b>Keep the most attended?</b> Accumulated attention grows with a token's age, so it favors old tokens, the opposite of recency.</div>
+          <div class="qopt"><b>Both ignore</b> what a token says and who wrote it, the user or the agent.</div>
+        </div>
+      </div>
+    </div>
+  </section>
 
-    <h3>Comparison with eviction policies at small budgets</h3>
-    <figure>
-      <img src="static/images/table_main.png" alt="Table 1: comparison with eviction policies">
-      <figcaption>Comparison with eviction policies on FDB v1.0 user interruption at <i>M</i> &isin; {32, 64}, with the judge score averaged over the episodes in which the model takes the turn. TOR is the fraction of episodes in which the model takes the turn.</figcaption>
-    </figure>
+  <section id="findings">
+    <h2><span class="kicker">02</span> What a full-duplex cache holds</h2>
+    <p class="lead">We remove one type of token at a time from the Full KV cache of MiniCPM-o 4.5 and Raon-SpeechChat and measure the reply on FDB v1.0 user interruption.</p>
+    <div class="cards">
+      <div class="card">
+        <div class="cnum">&minus;4.03</div>
+        <h4>Turn-control tokens are few but vital</h4>
+        <p>They fill 6.5% of a MiniCPM-o 4.5 session, yet removing them costs as much judge score as removing all user audio. On Raon-SpeechChat, removing the turn state (4.0%) drops the takeover rate from 0.94 to 0.05.</p>
+      </div>
+      <div class="card">
+        <div class="cnum">&minus;0.05 vs &minus;3.44</div>
+        <h4>Who wrote it matters</h4>
+        <p>On Raon-SpeechChat, agent audio written while the agent listens fills 25.4% of the session and costs almost nothing to remove. Agent audio written while it speaks costs 3.44 points.</p>
+      </div>
+      <div class="card">
+        <div class="cnum">Turn &ne; answer</div>
+        <h4>Taking the turn is not answering well</h4>
+        <p>Under eviction the model can still take the turn while its reply loses the content. The next-token loss tracks this poorly, because it scores a given reply token by token, not the reply generated under eviction.</p>
+      </div>
+    </div>
+  </section>
 
-    <h3>Across budgets</h3>
-    <figure>
-      <img src="static/images/fig_main_fdb.png" alt="Judge score across budgets on both backbones">
-      <figcaption>Comparison with eviction policies across budgets on FDB v1.0 user interruption.</figcaption>
+  <section id="method">
+    <h2><span class="kicker">03</span> DuplexKV and JET</h2>
+    <div class="cards two">
+      <div class="card ours">
+        <span class="badge">Learn what to keep</span>
+        <h4>DuplexKV</h4>
+        <p>A lightweight <i>L</i><sub>0</sub>-Gate scores each cached token from its representation, so it can see the content and the speaker. It is trained jointly with the backbone under the same fixed budget used at inference, and at inference it is combined with attention and recency.</p>
+      </div>
+      <div class="card ours">
+        <span class="badge">Learn from the reply</span>
+        <h4>Judged Eviction Tuning (JET)</h4>
+        <p>JET tunes the gate on an LLM judge's verdicts about the reply the model actually generates under eviction. The judge labels only the tokens at the eviction boundary, those that some KV heads keep and others evict.</p>
+      </div>
+    </div>
+    <figure class="teaser">
+      <img src="static/images/fig_overview.png" alt="Overview of DuplexKV and JET">
+      <figcaption>Each KV head keeps the <i>M</i> tokens with the highest rank-aggregated score of the gate, attention and recency. JET asks the judge only about the tokens marked with a question mark.</figcaption>
     </figure>
+  </section>
 
-    <h3>Longer conversations</h3>
-    <figure>
-      <img src="static/images/fig_long.png" alt="Judge score over long sessions">
-      <figcaption>Comparison with eviction policies over otoSpeech sessions with MiniCPM-o 4.5.</figcaption>
-    </figure>
+  <section id="results">
+    <h2><span class="kicker">04</span> Results</h2>
+    <div class="stats">
+      <div class="stat"><div class="sval">4.46</div><div class="sdesc"><b>MiniCPM-o 4.5, <i>M</i> = 32.</b> The highest judge score, above the Full KV cache (4.03) and the best baseline (4.28), with a reply in every episode.</div></div>
+      <div class="stat"><div class="sval">98%</div><div class="sdesc"><b>Raon-SpeechChat, <i>M</i> = 32.</b> DuplexKV + JET answers 98% of interruptions with the highest judge score, while R-KV answers 59%.</div></div>
+      <div class="stat"><div class="sval">100%</div><div class="sdesc"><b>Sessions up to 24 minutes.</b> After 16 minutes DuplexKV still takes every turn, while the baselines take 19 to 80%.</div></div>
+    </div>
+
+    <details class="more" open>
+      <summary>Comparison with 11 eviction policies</summary>
+      <figure>
+        <img src="static/images/table_main.png" alt="Table 1: comparison with eviction policies">
+        <figcaption>FDB v1.0 user interruption at <i>M</i> &isin; {32, 64}. Judge is averaged over the episodes in which the model takes the turn, and TOR is the fraction of episodes in which it does.</figcaption>
+      </figure>
+    </details>
+    <details class="more">
+      <summary>Across budgets</summary>
+      <figure>
+        <img src="static/images/fig_main_fdb.png" alt="Judge score across budgets on both backbones">
+        <figcaption>Judge score on FDB v1.0 user interruption across budgets on both backbones.</figcaption>
+      </figure>
+    </details>
+    <details class="more">
+      <summary>Longer conversations</summary>
+      <figure>
+        <img src="static/images/fig_long.png" alt="Judge score over long sessions">
+        <figcaption>otoSpeech sessions of up to 24 minutes with MiniCPM-o 4.5.</figcaption>
+      </figure>
+    </details>
   </section>
 
   <section id="demo">
-    <h2>Audio samples</h2>
-    <p>Episodes of MiniCPM-o 4.5 from the user interruption task of FDB v1.0 at a cache budget of <i>M</i> = 32 tokens per KV head. The user asks a question and, while the model is still answering, interrupts it with a new request (shaded). The top track is the user, and each row below is the model running with one eviction policy, with the rating of the LLM judge for that episode on the right. Press play or click a waveform or a word to listen. Playback mixes both speakers, so the user is heard as well. The user is on the left channel and the model on the right. The transcript of a model track opens when it plays, or when you click the name of the method. The user transcript is the text of the episode, and the model transcripts are from Whisper. We show episodes that the Full KV cache answers well and on which StreamingLLM, H2O and R-KV all fail. The averages over all 200 episodes are in the table above.</p>
+    <h2><span class="kicker">05</span> Hear it</h2>
+    <div class="howto">
+      <span><b>Setting</b> MiniCPM-o 4.5, <i>M</i> = 32, FDB v1.0 user interruption</span>
+      <span><b>Shaded</b> the user interrupts while the model is still answering</span>
+      <span><b>Listen</b> press play or click a waveform or word; user on the left channel, model on the right</span>
+    </div>
     <div id="demo-table" class="demo"></div>
   </section>
 
@@ -93,6 +179,7 @@
 
 <script src="static/peaks.js"></script>
 <script src="static/transcripts.js"></script>
-<script src="static/demo.js"></script>
+<script src="static/demo.js?v=2"></script>
+<script src="static/sim.js?v=2"></script>
 </body>
 </html>
