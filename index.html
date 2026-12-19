@@ -10,13 +10,13 @@
   <meta property="og:image" content="static/images/fig_overview.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="static/style.css?v=3">
+  <link rel="stylesheet" href="static/style.css?v=4">
 </head>
 <body>
 
 <header class="hero">
   <div class="wrap">
-    <p class="venue">ICLR 2027</p>
+    <p class="venue"><img src="static/images/iclr-logo.svg" alt="">ICLR 2027</p>
     <h1><span class="name">DuplexKV</span>: Understanding and Learning KV Cache Eviction in Full-Duplex Speech Models</h1>
     <p class="authors">
       <span>Jungwon Choi<sup>1</sup><sup>*</sup></span>
@@ -59,8 +59,8 @@
 
   <section id="question">
     <div class="qbox">
-      <div class="qmark">?</div>
       <div>
+        <p class="qlabel">Research question</p>
         <p class="qtext">With room for only <i>M</i> tokens per KV head, which tokens should a full-duplex model keep?</p>
         <div class="qopts">
           <div class="qopt"><b>Keep the newest?</b> Realtime speech services already drop the oldest content first, and the earlier context goes with it.</div>

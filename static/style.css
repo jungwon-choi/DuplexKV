@@ -135,3 +135,11 @@ details.more figure { margin-top:12px; }
 .findings li { margin:0 0 10px; font-size:15.5px; }
 .card.ours { border:1px solid #d9cdec; background:#fff; }
 .card.ours h4 { color:var(--accent); }
+.venue { display:inline-flex; align-items:center; gap:8px; background:#fff; color:var(--ink); border:1px solid var(--line); padding:4px 14px 4px 8px; font-size:15px; }
+.venue img { width:32px; height:auto; display:inline-block; margin:0; }
+.qbox { grid-template-columns:1fr; }
+.qlabel { margin:0 0 6px; font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:#b9a3dd; text-align:left; }
+@media (max-width:560px) {
+  .buttons { display:grid; grid-template-columns:repeat(3,auto); justify-content:center; gap:8px; }
+  .btn { padding:7px 12px; font-size:13.5px; text-align:center; }
+}
