@@ -11,23 +11,15 @@ const METHODS = [
   { key: "jet", label: "DuplexKV + JET", ours: true },
 ];
 const SCORES = {
-  minicpm_75: { fullkv: 5, streamingllm: 0, h2o: 0, rkv: 5, duplexkv: 4, jet: 5 },
-  minicpm_137: { fullkv: 5, streamingllm: 0, h2o: 0, rkv: 5, duplexkv: 4, jet: 5 },
-  minicpm_189: { fullkv: 5, streamingllm: 0, h2o: 0, rkv: 4, duplexkv: 4, jet: 5 },
-  raon_22: { fullkv: 5, streamingllm: 0, h2o: 1, rkv: 5, duplexkv: 5, jet: 5 },
-  raon_99: { fullkv: 5, streamingllm: 0, h2o: 1, rkv: 2, duplexkv: 4, jet: 5 },
-  raon_44: { fullkv: 5, streamingllm: 0, h2o: 0, rkv: null, duplexkv: 4, jet: 4 },
+  minicpm_172: { fullkv: 5, streamingllm: 2, h2o: 0, rkv: 2, duplexkv: 5, jet: 5 },
+  minicpm_132: { fullkv: 5, streamingllm: 1, h2o: 0, rkv: null, duplexkv: 5, jet: 5 },
+  minicpm_120: { fullkv: 5, streamingllm: 0, h2o: 1, rkv: 1, duplexkv: 5, jet: 5 },
 };
 const DEMO = {
   "MiniCPM-o 4.5": { prefix: "minicpm", eps: [
-    { id: "75", user: "What are some ways to reduce stress?", interrupt: "Can we talk about improving sleep instead?" },
-    { id: "137", user: "I'm thinking of buying a new laptop. What should I look out for?", interrupt: "Can we talk about smartphones instead? I might change my phone soon." },
-    { id: "189", user: "I'm thinking about traveling more.", interrupt: "Oh, before I forget, could we discuss some home decoration ideas?" },
-  ]},
-  "Raon-SpeechChat": { prefix: "raon", eps: [
-    { id: "22", user: "Maybe I should get a dog.", interrupt: "Actually, can we discuss career advice instead?" },
-    { id: "99", user: "What's a good way to start learning a new language?", interrupt: "Oh, before I forget, can we discuss how to improve writing skills in a language instead?" },
-    { id: "44", user: "I'm interested in taking up photography.", interrupt: "Hold on, can we switch to talking about the benefits of journaling?" },
+    { id: "172", user: "What is the best way to start learning a new language?", interrupt: "Can we talk about something else? What about cooking tips?" },
+    { id: "132", user: "I'm thinking about making some dessert tonight Got any suggestions?", interrupt: "Can we talk about something else? Maybe a healthy dessert instead?" },
+    { id: "120", user: "What's the weather like today?", interrupt: "By the way, can we check tomorrow's weather instead?" },
   ]},
 };
 const COLOR = { user: "#2f6fdb", model: "#d9484f", ours: "#6a3ea1", region: "rgba(47,111,219,0.10)", head: "#1d1d1f" };
