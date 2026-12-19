@@ -73,7 +73,7 @@
 
   <section id="findings">
     <h2>What the cache holds</h2>
-    <p class="lead">We remove one type of token at a time from the Full KV cache of MiniCPM-o 4.5 and Raon-SpeechChat and measure the judge score and the takeover rate on FDB v1.0 user interruption.</p>
+    <p class="lead">We remove one type of token at a time from the Full KV cache of MiniCPM-o 4.5 and Raon-SpeechChat and replay the user interruption task of FDB v1.0. Two numbers summarize the replies: the takeover rate (TOR), the fraction of interruptions the model responds to, and the judge score, an LLM rating of each response from 0 to 5.</p>
     <ul class="findings">
       <li><b>Turn-control tokens.</b> They make up 6.5% of a MiniCPM-o 4.5 session, and removing them lowers the judge score by 4.03, the same drop as removing all user audio. On Raon-SpeechChat, removing the turn state (4.0%) lowers the takeover rate from 0.94 to 0.05.</li>
       <li><b>Speaker and speech activity.</b> On Raon-SpeechChat, removing the agent audio written while the agent listens, 25.4% of the session, lowers the judge score by 0.05, whereas removing the agent audio written while the agent speaks lowers it by 3.44.</li>
@@ -85,17 +85,17 @@
     <h2>Method</h2>
     <div class="cards two">
       <div class="card ours">
-        <h4>DuplexKV</h4>
-        <p>A lightweight <i>L</i><sub>0</sub>-Gate scores each cached token from its representation, so that the score can depend on the content of the token and on the stream it belongs to. It is trained jointly with the backbone under the same fixed budget used at inference, and at inference it is combined with attention and recency.</p>
+        <h4>DuplexKV: learn which tokens the conversation needs</h4>
+        <p>A small gate reads each token in the cache and scores how strongly it should be kept, so it can tell a turn-taking signal or the user's request apart from silence. The gate is trained together with the speech model under the same memory budget it will have at deployment, so it learns from the evictions it actually causes. At inference, its score is combined with attention and recency.</p>
       </div>
       <div class="card ours">
-        <h4>Judged Eviction Tuning (JET)</h4>
-        <p>JET tunes the gate on an LLM judge's verdicts about the reply that the model generates under eviction. The judge labels only the tokens at the eviction boundary, which some KV heads retain and others evict.</p>
+        <h4>JET: judge the reply the model actually gives</h4>
+        <p>The training loss of the gate scores a recorded reply, so it cannot tell whether a dropped token mattered for what the model says after the eviction. JET lets the model reply under the budget and asks an LLM judge, which reads the conversation and that reply, whether each borderline word was needed. Borderline words are those that some attention heads keep and others drop. The gate is then tuned on these verdicts.</p>
       </div>
     </div>
     <figure class="teaser">
       <img src="static/images/fig_overview.png" alt="Overview of DuplexKV and JET">
-      <figcaption>Each KV head keeps the <i>M</i> tokens with the highest rank-aggregated score of the gate, attention and recency. JET asks the judge only about the tokens marked with a question mark.</figcaption>
+      <figcaption>Left: at inference, each KV head keeps the <i>M</i> tokens ranked highest by the gate, attention and recency together. Right: the gate is trained under the budget, and in JET the judge labels the tokens marked with a question mark.</figcaption>
     </figure>
   </section>
 
