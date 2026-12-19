@@ -10,7 +10,7 @@
   <meta property="og:image" content="static/images/fig_overview.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="static/style.css?v=2">
+  <link rel="stylesheet" href="static/style.css?v=3">
 </head>
 <body>
 
@@ -38,12 +38,9 @@
 
 <main class="wrap">
 
-  <section class="tldr">
-    <p><b>TL;DR</b> A full-duplex speech model writes both speakers into its KV cache every frame, even in silence, so the cache never stops growing. DuplexKV learns which tokens to keep under a fixed budget, and JET tunes that choice on how good the generated reply actually is.</p>
-  </section>
-
   <section id="problem">
-    <h2><span class="kicker">01</span> The cache of a live conversation never stops growing</h2>
+    <h2>Motivation</h2>
+    <p class="lead">In a real-time spoken conversation, the KV cache keeps growing whether the user is talking, the model is talking, or nobody is.</p>
     <div class="sim" id="sim">
       <div class="sim-clock"><span id="sim-time">00:00</span><span class="sim-label">session time</span></div>
       <div class="sim-streams">
@@ -57,11 +54,7 @@
       </div>
       <p class="sim-note">MiniCPM-o 4.5, one session. The Full KV cache grows by 2.2&nbsp;MiB every second and reaches 2.59&nbsp;GiB at 20 minutes (4.55&nbsp;GiB on Raon-SpeechChat). With <i>M</i> = 32 tokens per KV head the cache stays at 4.5&nbsp;MiB, 0.17% of it.</p>
     </div>
-    <div class="facts">
-      <div class="fact"><b>Every frame</b><span>Audio of both speakers enters at a fixed rate: about 16 tokens per second on MiniCPM-o 4.5 and 28 on Raon-SpeechChat.</span></div>
-      <div class="fact"><b>Even in silence</b><span>Memory grows with elapsed time, not with how much was said.</span></div>
-      <div class="fact"><b>Per session</b><span>A server needs this memory for every user it holds at once, so long or concurrent sessions need a bounded cache.</span></div>
-    </div>
+    <p>Audio of both speakers enters the cache at a fixed rate, about 16 tokens per second on MiniCPM-o 4.5 and 28 on Raon-SpeechChat, so memory grows with elapsed time rather than with how much was said. A server needs this memory for every session it holds at once, which is why realtime speech services already cap the session or drop the oldest content.</p>
   </section>
 
   <section id="question">
@@ -79,37 +72,23 @@
   </section>
 
   <section id="findings">
-    <h2><span class="kicker">02</span> What a full-duplex cache holds</h2>
+    <h2>What the cache holds</h2>
     <p class="lead">We remove one type of token at a time from the Full KV cache of MiniCPM-o 4.5 and Raon-SpeechChat and measure the reply on FDB v1.0 user interruption.</p>
-    <div class="cards">
-      <div class="card">
-        <div class="cnum">&minus;4.03</div>
-        <h4>Turn-control tokens are few but vital</h4>
-        <p>They fill 6.5% of a MiniCPM-o 4.5 session, yet removing them costs as much judge score as removing all user audio. On Raon-SpeechChat, removing the turn state (4.0%) drops the takeover rate from 0.94 to 0.05.</p>
-      </div>
-      <div class="card">
-        <div class="cnum">&minus;0.05 vs &minus;3.44</div>
-        <h4>Who wrote it matters</h4>
-        <p>On Raon-SpeechChat, agent audio written while the agent listens fills 25.4% of the session and costs almost nothing to remove. Agent audio written while it speaks costs 3.44 points.</p>
-      </div>
-      <div class="card">
-        <div class="cnum">Turn &ne; answer</div>
-        <h4>Taking the turn is not answering well</h4>
-        <p>Under eviction the model can still take the turn while its reply loses the content. The next-token loss tracks this poorly, because it scores a given reply token by token, not the reply generated under eviction.</p>
-      </div>
-    </div>
+    <ul class="findings">
+      <li><b>Turn-control tokens are few but costly to lose.</b> They fill 6.5% of a MiniCPM-o 4.5 session, yet removing them lowers the judge score by 4.03, as much as removing all user audio. On Raon-SpeechChat, removing the turn state (4.0%) lowers the takeover rate from 0.94 to 0.05.</li>
+      <li><b>Who wrote a token matters.</b> On Raon-SpeechChat, agent audio written while the agent listens fills 25.4% of the session and removing it lowers the judge score by only 0.05, while agent audio written while it speaks costs 3.44.</li>
+      <li><b>Taking the turn is not answering well.</b> Under eviction the model can still take the turn while its reply loses the content. The next-token loss tracks this poorly, because it scores a given reply rather than the reply generated under eviction.</li>
+    </ul>
   </section>
 
   <section id="method">
-    <h2><span class="kicker">03</span> DuplexKV and JET</h2>
+    <h2>Method</h2>
     <div class="cards two">
       <div class="card ours">
-        <span class="badge">Learn what to keep</span>
         <h4>DuplexKV</h4>
         <p>A lightweight <i>L</i><sub>0</sub>-Gate scores each cached token from its representation, so it can see the content and the speaker. It is trained jointly with the backbone under the same fixed budget used at inference, and at inference it is combined with attention and recency.</p>
       </div>
       <div class="card ours">
-        <span class="badge">Learn from the reply</span>
         <h4>Judged Eviction Tuning (JET)</h4>
         <p>JET tunes the gate on an LLM judge's verdicts about the reply the model actually generates under eviction. The judge labels only the tokens at the eviction boundary, those that some KV heads keep and others evict.</p>
       </div>
@@ -121,12 +100,12 @@
   </section>
 
   <section id="results">
-    <h2><span class="kicker">04</span> Results</h2>
-    <div class="stats">
-      <div class="stat"><div class="sval">4.46</div><div class="sdesc"><b>MiniCPM-o 4.5, <i>M</i> = 32.</b> The highest judge score, above the Full KV cache (4.03) and the best baseline (4.28), with a reply in every episode.</div></div>
-      <div class="stat"><div class="sval">98%</div><div class="sdesc"><b>Raon-SpeechChat, <i>M</i> = 32.</b> DuplexKV + JET answers 98% of interruptions with the highest judge score, while R-KV answers 59%.</div></div>
-      <div class="stat"><div class="sval">100%</div><div class="sdesc"><b>Sessions up to 24 minutes.</b> After 16 minutes DuplexKV still takes every turn, while the baselines take 19 to 80%.</div></div>
-    </div>
+    <h2>Results</h2>
+    <ul class="findings">
+      <li>On MiniCPM-o 4.5 at <i>M</i> = 32, DuplexKV + JET reaches a judge score of 4.46 and replies in every episode, above the Full KV cache (4.03) and the best baseline (4.28).</li>
+      <li>On Raon-SpeechChat at <i>M</i> = 32, it answers 98% of interruptions with the highest judge score, while R-KV answers 59%.</li>
+      <li>In sessions of up to 24 minutes, DuplexKV still takes every turn after 16 minutes, while the baselines take 19 to 80%.</li>
+    </ul>
 
     <details class="more" open>
       <summary>Comparison with 11 eviction policies</summary>
@@ -152,7 +131,7 @@
   </section>
 
   <section id="demo">
-    <h2><span class="kicker">05</span> Hear it</h2>
+    <h2>Audio samples</h2>
     <div class="howto">
       <span><b>Setting</b> MiniCPM-o 4.5, <i>M</i> = 32, FDB v1.0 user interruption</span>
       <span><b>Shaded</b> the user interrupts while the model is still answering</span>
@@ -179,7 +158,7 @@
 
 <script src="static/peaks.js"></script>
 <script src="static/transcripts.js"></script>
-<script src="static/demo.js?v=2"></script>
+<script src="static/demo.js?v=3"></script>
 <script src="static/sim.js?v=2"></script>
 </body>
 </html>

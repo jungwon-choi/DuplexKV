@@ -131,3 +131,7 @@ details.more figure { margin-top:12px; }
 @media (max-width:760px) { .facts, .cards, .cards.two, .stats { grid-template-columns:1fr; } .qbox { grid-template-columns:1fr; } .bar-row { grid-template-columns:110px 1fr 70px; } }
 .howto { display:grid; gap:6px; margin:0 0 16px; font-size:14px; color:var(--muted); }
 .howto b { display:inline-block; min-width:64px; color:var(--ink); }
+.findings { padding-left:20px; margin:0 0 18px; }
+.findings li { margin:0 0 10px; font-size:15.5px; }
+.card.ours { border:1px solid #d9cdec; background:#fff; }
+.card.ours h4 { color:var(--accent); }

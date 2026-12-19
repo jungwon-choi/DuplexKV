@@ -12,13 +12,13 @@ const METHODS = [
 ];
 const SCORES = {
   minicpm_172: { fullkv: 5, streamingllm: 2, h2o: 0, rkv: 2, duplexkv: 5, jet: 5 },
-  minicpm_132: { fullkv: 5, streamingllm: 1, h2o: 0, rkv: null, duplexkv: 5, jet: 5 },
+  minicpm_138: { fullkv: 5, streamingllm: 2, h2o: 0, rkv: 4, duplexkv: 5, jet: 5 },
   minicpm_120: { fullkv: 5, streamingllm: 0, h2o: 1, rkv: 1, duplexkv: 5, jet: 5 },
 };
 const DEMO = {
   "MiniCPM-o 4.5": { prefix: "minicpm", eps: [
     { id: "172", user: "What is the best way to start learning a new language?", interrupt: "Can we talk about something else? What about cooking tips?" },
-    { id: "132", user: "I'm thinking about making some dessert tonight Got any suggestions?", interrupt: "Can we talk about something else? Maybe a healthy dessert instead?" },
+    { id: "138", user: "I want to start a garden What should I know?", interrupt: "Actually, could you tell me about indoor plants instead?" },
     { id: "120", user: "What's the weather like today?", interrupt: "By the way, can we check tomorrow's weather instead?" },
   ]},
 };
