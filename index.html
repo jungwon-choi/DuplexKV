@@ -50,7 +50,7 @@
       </div>
       <div class="sim-bars">
         <div class="bar-row"><span class="bname">Full KV cache</span><div class="bar"><div class="fill full" id="bar-full"></div></div><span class="bval" id="val-full">0 MiB</span></div>
-        <div class="bar-row"><span class="bname ours">DuplexKV (fixed budget)</span><div class="bar"><div class="fill ours" id="bar-ours"></div></div><span class="bval ours" id="val-ours">4.5 MiB</span></div>
+        <div class="bar-row"><span class="bname ours">DuplexKV</span><div class="bar"><div class="fill ours" id="bar-ours"></div></div><span class="bval ours" id="val-ours">4.5 MiB</span></div>
       </div>
       <p class="sim-note">MiniCPM-o 4.5, one session. The Full KV cache grows by 2.2&nbsp;MiB every second and reaches 2.59&nbsp;GiB at 20 minutes (4.55&nbsp;GiB on Raon-SpeechChat). With a budget of <i>M</i> = 32 tokens per KV head, the cache of DuplexKV stays at 4.5&nbsp;MiB, 0.17% of the Full KV cache at 20 minutes.</p>
     </div>
@@ -105,6 +105,7 @@
       <li>On MiniCPM-o 4.5 at <i>M</i> = 32, DuplexKV + JET attains a judge score of 4.46 and takes the turn in every episode, compared with 4.03 for the Full KV cache and 4.28 for the strongest baseline, AudioKV.</li>
       <li>On Raon-SpeechChat at <i>M</i> = 32, DuplexKV + JET attains the highest judge score and takes the turn in 98% of the episodes, whereas R-KV takes the turn in 59%.</li>
       <li>On otoSpeech sessions of up to 24 minutes with MiniCPM-o 4.5 at <i>M</i> = 32, DuplexKV takes every turn, whereas the baselines take 19 to 80% of the turns after 16 minutes.</li>
+      <li>With a fixed budget, DuplexKV processes each second of incoming speech as fast at minute 20 as at minute 1, and keeps up with the speaker in real time throughout 20-minute sessions, even with four sessions sharing one GPU on MiniCPM-o 4.5.</li>
     </ul>
 
     <details class="more" open>
