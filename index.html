@@ -77,7 +77,7 @@
     <ul class="findings">
       <li><b>Turn-control tokens.</b> They make up 6.5% of a MiniCPM-o 4.5 session, and removing them lowers the judge score by 4.03, the same drop as removing all user audio. On Raon-SpeechChat, removing the turn state (4.0%) lowers the takeover rate from 0.94 to 0.05.</li>
       <li><b>Speaker and speech activity.</b> On Raon-SpeechChat, removing the agent audio written while the agent listens, 25.4% of the session, lowers the judge score by 0.05, whereas removing the agent audio written while the agent speaks lowers it by 3.44.</li>
-      <li><b>Turn-taking without content.</b> Eviction under a budget can leave the model taking the turn while its reply loses its content. The next-token loss tracks this failure poorly, because it scores a given reply token by token rather than the reply that the model generates under eviction.</li>
+      <li><b>Turn-taking without content.</b> Under a budget, the model can still take the turn while its reply becomes fragmentary or answers a different question. The next-token loss tracks this failure poorly, because the loss scores a given reply token by token rather than the reply that the model generates under eviction.</li>
     </ul>
   </section>
 
@@ -86,11 +86,11 @@
     <div class="cards two">
       <div class="card ours">
         <h4>DuplexKV: learn which tokens the conversation needs</h4>
-        <p>The cache of each attention head holds at most <i>M</i> tokens, and DuplexKV decides which ones. A gate, a single linear layer, reads the model's representation of each token and gives it a keep score. During training, the cache holds only the <i>M</i> tokens with the highest scores, and the model must produce its recorded reply from them, so a token whose loss hurts that reply is pushed up the ranking. At inference, each head ranks its tokens by the gate score, the attention they have received and how recent they are, keeps the top <i>M</i>, and evicts the rest for good.</p>
+        <p>The cache of each attention head holds at most <i>M</i> tokens, and DuplexKV decides which ones. A gate, a single linear layer, reads the model's representation of each token and gives it a keep score. During training, the cache holds only the <i>M</i> tokens with the highest scores, and the model must produce its recorded reply from them, so tokens whose removal would hurt that reply rise in the ranking. At inference, each head ranks its tokens by the gate score, the attention they have received and how recent they are, keeps the top <i>M</i>, and evicts the others permanently.</p>
       </div>
       <div class="card ours">
         <h4>JET: judge the reply the model actually gives</h4>
-        <p>The training loss of the gate scores a recorded reply, so it cannot tell whether a dropped token mattered for what the model says after the eviction. JET lets the model reply under the budget and asks an LLM judge, which reads the conversation and that reply, whether each borderline word was needed. Borderline words are those that some attention heads keep and others drop. The gate is then tuned on these verdicts.</p>
+        <p>The training loss of the gate scores a recorded reply, so the loss cannot tell whether a dropped token mattered for what the model says after the eviction. JET lets the model reply under the budget and asks an LLM judge, which reads the conversation and that reply, whether each borderline word was needed. Borderline words are those that some attention heads keep and others drop. The gate is then tuned on these verdicts.</p>
       </div>
     </div>
     <figure class="teaser">
