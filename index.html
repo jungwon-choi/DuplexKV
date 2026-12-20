@@ -10,7 +10,7 @@
   <meta property="og:image" content="static/images/fig_overview.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="static/style.css?v=10">
+  <link rel="stylesheet" href="static/style.css?v=11">
 </head>
 <body>
 
@@ -74,15 +74,25 @@
   <section id="findings">
     <h2>What the cache holds</h2>
     <p class="lead">We remove one type of token at a time from the Full KV cache of MiniCPM-o 4.5 and Raon-SpeechChat and replay the user interruption task of FDB v1.0. Two numbers summarize the replies: the takeover rate (TOR), the fraction of interruptions the model responds to, and the judge score, an LLM rating of each response from 0 to 5.</p>
+    <div class="with-fig">
     <ul class="findings">
       <li><b>Turn-control tokens.</b> They make up 6.5% of a MiniCPM-o 4.5 session, and removing them lowers the judge score by 4.03, the same drop as removing all user audio. On Raon-SpeechChat, removing the turn state (4.0%) lowers the takeover rate from 0.94 to 0.05.</li>
       <li><b>Speaker and speech activity.</b> On Raon-SpeechChat, removing the agent audio written while the agent listens, 25.4% of the session, lowers the judge score by 0.05, whereas removing the agent audio written while the agent speaks lowers the score by 3.44.</li>
       <li><b>Turn-taking without content.</b> Under a budget, the model can still take the turn while its reply becomes fragmentary or answers a different question. The next-token loss tracks this failure poorly, because the loss scores a given reply token by token rather than the reply that the model generates under eviction.</li>
     </ul>
+    <figure class="side-fig">
+      <img src="static/images/fig_removal.png" alt="Effect of removing each token type on both backbones">
+      <figcaption>Turn-control tokens fill 6.5% of a MiniCPM-o 4.5 session, yet removing them lowers the judge score as much as removing the user's speech. Removing user silence, half of the session, leaves the score unchanged.</figcaption>
+    </figure>
+    </div>
   </section>
 
   <section id="method">
     <h2>Method</h2>
+    <figure class="teaser fig-first">
+      <img src="static/images/fig_overview.png" alt="Overview of DuplexKV and JET">
+      <figcaption>Left: at inference, each KV head keeps the <i>M</i> tokens ranked highest by the gate, attention and recency together. Right: the gate is trained under the budget, and in JET the judge labels the tokens marked with a question mark.</figcaption>
+    </figure>
     <div class="cards two">
       <div class="card ours">
         <h4>DuplexKV: learn which tokens the conversation needs</h4>
@@ -93,10 +103,6 @@
         <p>The training loss of the gate scores a recorded reply, so the loss cannot tell whether a dropped token mattered for what the model says after the eviction. JET lets the model reply under the budget and asks an LLM judge, which reads the conversation and that reply, whether each borderline word was needed. Borderline words are those that some attention heads keep and others drop. The gate is then tuned on these verdicts.</p>
       </div>
     </div>
-    <figure class="teaser">
-      <img src="static/images/fig_overview.png" alt="Overview of DuplexKV and JET">
-      <figcaption>Left: at inference, each KV head keeps the <i>M</i> tokens ranked highest by the gate, attention and recency together. Right: the gate is trained under the budget, and in JET the judge labels the tokens marked with a question mark.</figcaption>
-    </figure>
   </section>
 
   <section id="results">
