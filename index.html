@@ -86,7 +86,7 @@
     <div class="cards two">
       <div class="card ours">
         <h4>DuplexKV: learn which tokens the conversation needs</h4>
-        <p>A small gate reads each token in the cache and scores how strongly it should be kept, so it can tell a turn-taking signal or the user's request apart from silence. The gate is trained together with the speech model under the same memory budget it will have at deployment, so it learns from the evictions it actually causes. At inference, its score is combined with attention and recency.</p>
+        <p>The cache of each attention head holds at most <i>M</i> tokens, and DuplexKV decides which ones. A gate, a single linear layer, reads the model's representation of each token and gives it a keep score. During training, the cache holds only the <i>M</i> tokens with the highest scores, and the model must produce its recorded reply from them, so a token whose loss hurts that reply is pushed up the ranking. At inference, each head ranks its tokens by the gate score, the attention they have received and how recent they are, keeps the top <i>M</i>, and evicts the rest for good.</p>
       </div>
       <div class="card ours">
         <h4>JET: judge the reply the model actually gives</h4>
