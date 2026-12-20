@@ -149,7 +149,7 @@ details.more figure { margin-top:12px; }
 .venue { display:inline-block; box-sizing:border-box; width:136px; height:36px; margin:0 0 12px; padding:0 16px 0 0; border:1px solid var(--line); border-radius:999px; background:#fff url("images/venue-badge.svg") left center/136px 36px no-repeat; background-origin:border-box; color:var(--ink); font-size:14.5px; font-weight:700; letter-spacing:.06em; line-height:34px; text-align:right; }
 
 .fig-first { margin:0 0 28px; }
-.with-fig { display:grid; grid-template-columns:1fr 320px; gap:32px; align-items:start; }
+.with-fig { display:grid; grid-template-columns:1fr 236px; gap:32px; align-items:start; }
 .with-fig .findings { margin:0; }
 .side-fig img { width:100%; display:block; }
 @media (max-width: 760px) {
