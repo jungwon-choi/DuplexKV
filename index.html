@@ -64,8 +64,8 @@
         <p class="qtext">Under a budget of <i>M</i> tokens per KV head, which tokens should a full-duplex model keep in its KV cache?</p>
         <div class="qopts">
           <div class="qopt"><b>Recency.</b> Discarding the oldest tokens first assumes that they are the least needed, regardless of their content.</div>
-          <div class="qopt"><b>Accumulated attention.</b> In a growing cache the attention a token accumulates increases with the number of tokens written after it, so this criterion favors old tokens, the opposite of recency.</div>
-          <div class="qopt"><b>Neither criterion</b> uses the content of a token or whether the user or the agent wrote it.</div>
+          <div class="qopt"><b>Accumulated attention.</b> In a growing cache every later token adds to the attention a token has accumulated, so this criterion favors old tokens, the opposite of recency.</div>
+          <div class="qopt"><b>Neither criterion</b> uses the content or the speaker of a token.</div>
         </div>
       </div>
     </div>
@@ -76,7 +76,7 @@
     <p class="lead">We remove one type of token at a time from the Full KV cache of MiniCPM-o 4.5 and Raon-SpeechChat and replay the user interruption task of FDB v1.0. Two numbers summarize the replies: the takeover rate (TOR), the fraction of interruptions the model responds to, and the judge score, an LLM rating of each response from 0 to 5.</p>
     <ul class="findings">
       <li><b>Turn-control tokens.</b> They make up 6.5% of a MiniCPM-o 4.5 session, and removing them lowers the judge score by 4.03, the same drop as removing all user audio. On Raon-SpeechChat, removing the turn state (4.0%) lowers the takeover rate from 0.94 to 0.05.</li>
-      <li><b>Speaker and speech activity.</b> On Raon-SpeechChat, removing the agent audio written while the agent listens, 25.4% of the session, lowers the judge score by 0.05, whereas removing the agent audio written while the agent speaks lowers it by 3.44.</li>
+      <li><b>Speaker and speech activity.</b> On Raon-SpeechChat, removing the agent audio written while the agent listens, 25.4% of the session, lowers the judge score by 0.05, whereas removing the agent audio written while the agent speaks lowers the score by 3.44.</li>
       <li><b>Turn-taking without content.</b> Under a budget, the model can still take the turn while its reply becomes fragmentary or answers a different question. The next-token loss tracks this failure poorly, because the loss scores a given reply token by token rather than the reply that the model generates under eviction.</li>
     </ul>
   </section>
@@ -86,7 +86,7 @@
     <div class="cards two">
       <div class="card ours">
         <h4>DuplexKV: learn which tokens the conversation needs</h4>
-        <p>The cache of each attention head holds at most <i>M</i> tokens, and DuplexKV decides which ones. A gate, a single linear layer, reads the model's representation of each token and gives it a keep score. During training, the cache holds only the <i>M</i> tokens with the highest scores, and the model must produce its recorded reply from them, so tokens whose removal would hurt that reply rise in the ranking. At inference, each head ranks its tokens by the gate score, the attention they have received and how recent they are, keeps the top <i>M</i>, and evicts the others permanently.</p>
+        <p>The cache of each attention head holds at most <i>M</i> tokens, and DuplexKV decides which ones. A gate, a single linear layer, reads the model's representation of each token and gives it a keep score. During training, the cache holds only the <i>M</i> tokens with the highest scores, and the model must produce its recorded reply from these <i>M</i> tokens, so tokens whose removal would hurt that reply rise in the ranking. At inference, each head ranks its tokens by the gate score, the attention they have received and how recent they are, keeps the top <i>M</i>, and evicts the others permanently.</p>
       </div>
       <div class="card ours">
         <h4>JET: judge the reply the model actually gives</h4>
@@ -112,7 +112,7 @@
       <summary>Comparison with 11 eviction policies</summary>
       <figure>
         <img src="static/images/table_main.png" alt="Table 1: comparison with eviction policies">
-        <figcaption>FDB v1.0 user interruption at <i>M</i> &isin; {32, 64}. Judge is averaged over the episodes in which the model takes the turn, and TOR is the fraction of episodes in which it does.</figcaption>
+        <figcaption>FDB v1.0 user interruption at <i>M</i> &isin; {32, 64}. Judge is averaged over the episodes in which the model takes the turn, and TOR is the fraction of such episodes.</figcaption>
       </figure>
     </details>
     <details class="more">
