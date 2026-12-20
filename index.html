@@ -90,7 +90,7 @@
     <h2>Method</h2>
     <figure class="teaser fig-first">
       <img src="static/images/fig_overview.png" alt="Overview of DuplexKV and JET">
-      <figcaption>Left: at inference, each KV head keeps the <i>M</i> tokens ranked highest by the gate, attention and recency together. Right: the gate is trained under the budget, and in JET the judge labels the tokens marked with a question mark.</figcaption>
+      <figcaption>Right: the gate is trained under the budget (top), and in JET the judge labels the tokens marked with a question mark (bottom). Left: at inference, each KV head keeps the <i>M</i> tokens ranked highest by the gate, attention and recency together.</figcaption>
     </figure>
     <div class="cards two">
       <div class="card ours">
@@ -99,7 +99,7 @@
       </div>
       <div class="card ours">
         <h4>JET: judge the reply the model actually gives</h4>
-        <p>The training loss of the gate scores a recorded reply, so the loss cannot tell whether a dropped token mattered for what the model says after the eviction. JET lets the model reply under the budget and asks an LLM judge, which reads the conversation and that reply, whether each borderline word was needed. Borderline words are those that some attention heads keep and others drop. The gate is then tuned on these verdicts.</p>
+        <p>The training loss of the gate scores a recorded reply, so the loss cannot tell whether a dropped token mattered for what the model says after the eviction. JET lets the model reply under the budget and asks an LLM judge, which reads the preceding conversation and the generated reply, whether each borderline word was needed. Borderline words are those that some attention heads keep and others drop. The gate is then tuned on these verdicts.</p>
       </div>
     </div>
   </section>
