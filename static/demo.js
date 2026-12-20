@@ -14,12 +14,20 @@ const SCORES = {
   minicpm_172: { fullkv: 5, streamingllm: 2, h2o: 0, rkv: 2, duplexkv: 5, jet: 5 },
   minicpm_138: { fullkv: 5, streamingllm: 2, h2o: 0, rkv: 4, duplexkv: 5, jet: 5 },
   minicpm_120: { fullkv: 5, streamingllm: 0, h2o: 1, rkv: 1, duplexkv: 5, jet: 5 },
+  raon_99: { fullkv: 5, streamingllm: 0, h2o: 1, rkv: 2, duplexkv: 4, jet: 5 },
+  raon_101: { fullkv: 4, streamingllm: 0, h2o: 0, rkv: 3, duplexkv: 5, jet: 5 },
+  raon_183: { fullkv: 5, streamingllm: 0, h2o: 3, rkv: 4, duplexkv: 5, jet: 5 },
 };
 const DEMO = {
   "MiniCPM-o 4.5": { prefix: "minicpm", eps: [
     { id: "172", user: "What is the best way to start learning a new language?", interrupt: "Can we talk about something else? What about cooking tips?" },
     { id: "138", user: "I want to start a garden What should I know?", interrupt: "Actually, could you tell me about indoor plants instead?" },
     { id: "120", user: "What's the weather like today?", interrupt: "By the way, can we check tomorrow's weather instead?" },
+  ]},
+  "Raon-SpeechChat": { prefix: "raon", eps: [
+    { id: "99", user: "What's a good way to start learning a new language?", interrupt: "Oh, before I forget, can we discuss how to improve writing skills in a language instead?" },
+    { id: "101", user: "What's the best time to plant tomatoes?", interrupt: "Oh, before I forget, how do I fix a leaky faucet?" },
+    { id: "183", user: "What's new in technology these days?", interrupt: "Actually, how do I relax my mind?" },
   ]},
 };
 const COLOR = { user: "#2f6fdb", model: "#d9484f", ours: "#6a3ea1", region: "rgba(47,111,219,0.10)", head: "#1d1d1f" };
