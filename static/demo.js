@@ -143,7 +143,7 @@ function renderEpisode(card, key, ep, P) {
     const start = (at) => {
       const same = active && active.btn === r.btn;
       if (!same) {
-        const keep = at == null && active ? audio.currentTime : (at || 0);
+        const keep = at || 0;
         stopActive(true);
         audio.src = src;
         if (keep > 0) audio.addEventListener("loadedmetadata", () => { audio.currentTime = keep; }, { once: true });
