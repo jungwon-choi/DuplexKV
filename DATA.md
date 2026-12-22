@@ -3,7 +3,7 @@
 | Input | Used for | Source | Prepared by |
 |---|---|---|---|
 | `<data dir>` | training and JET | [Behavior-SD](https://huggingface.co/datasets/yhytoto12/behavior-sd) (CC BY 4.0), two-speaker spoken dialogues | `prepare_data.sh fetch`, `align`, `records` |
-| `<FDB root>` | evaluation | [Full-Duplex-Bench v1.0](https://drive.google.com/drive/folders/1DtoxMVO9_Y_nDs2peZtx3pw-U2qYgpd3) | download |
+| `<FDB root>` | evaluation | [Full-Duplex-Bench v1.0](https://github.com/DanielLin94144/Full-Duplex-Bench/blob/main/v1_v1.5/dataset/README.md) | download |
 | `<sessions dir>` | long-session cost | [otoSpeech-full-duplex-task-oriented-20h](https://huggingface.co/datasets/otoearth/otoSpeech-full-duplex-task-oriented-20h) (CC BY 4.0, gated) | `prepare_data.sh sessions` |
 
 ## Behavior-SD records

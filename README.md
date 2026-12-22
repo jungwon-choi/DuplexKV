@@ -3,11 +3,15 @@
 > Jungwon Choi<sup>1</sup>, Saehoon Kim<sup>2</sup>, Byungseok Roh<sup>2</sup>, Juho Lee<sup>1</sup><br>
 > <sup>1</sup>KAIST AI, <sup>2</sup>Kakao
 
+[![arXiv](https://img.shields.io/badge/arXiv-2612.29415-b31b1b.svg)](https://arxiv.org/abs/2612.29415)
+[![OpenReview](https://img.shields.io/badge/OpenReview-ICLR%202027-8c1b13.svg)](https://openreview.net/forum?id=w0IpAgNFDP)
+[![Project Page](https://img.shields.io/badge/Project-Page-blue.svg)](https://jungwon-choi.github.io/DuplexKV/)
+
 Official implementation of DuplexKV (ICLR 2027).
 
 ## News
 
-- [2026.12] DuplexKV is accepted to ICLR 2027.
+- **[2026.12]** 🎉 DuplexKV is accepted to **ICLR 2027**!
 
 ## Overview
 
